@@ -239,7 +239,7 @@ func _on_overwrite_pressed(slot_id: String, display_name: String) -> void:
 
 
 func _on_load_pressed(slot_id: String, display_name: String) -> void:
-	var ok: bool = SaveManager.load_game(slot_id)
+	var ok: bool = await SaveManager.load_game(slot_id)
 	_show_status("'%s' cargada." % display_name if ok else "Error al cargar.", ok)
 	if ok:
 		_toggle_menu()

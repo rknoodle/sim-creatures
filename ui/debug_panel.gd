@@ -41,6 +41,8 @@ var _agent_header_label: Label
 var _dragging: bool = false
 var _drag_offset: Vector2 = Vector2.ZERO
 var _portrait_editor: PortraitEditor = null
+var _relations_vbox: VBoxContainer = null
+
 
 
 func _ready() -> void:
@@ -147,6 +149,7 @@ func _build_ui() -> void:
 	root.add_child(_build_section("chem_rates", "⏱ Tasas químicas",    _build_chem_rates_content()))
 	root.add_child(_build_section("brain",      "🧠 Cerebro (pesos)",   _build_brain_content()))
 	root.add_child(_build_section("portrait", "🎨 Retrato", _build_portrait_editor_content()))
+	root.add_child(_build_section("relations", "🤝 Relaciones", _build_relations_content()))
 
 	root.add_child(_build_separator())
 	root.add_child(_build_quick_actions())
@@ -535,6 +538,8 @@ func _on_creature_selected(creature: BaseAgent) -> void:
 			creature.identity.portrait = PortraitData.new()
 		_portrait_editor.load_portrait(creature.identity.portrait)
 	
+	_refresh_relations_debug()
+	
 
 func _on_creature_deselected() -> void:
 	_selected_agent = null
@@ -636,3 +641,147 @@ func _on_portrait_changed(data: PortraitData) -> void:
 		_selected_agent.get_node_or_null("AgentPortrait")
 	if portrait_component != null:
 		portrait_component.apply(data)
+
+func _build_relations_content() -> VBoxContainer:
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 6)
+	_relations_vbox = vbox
+	return vbox
+
+
+func _refresh_relations_debug() -> void:
+	if _relations_vbox == null or _selected_agent == null:
+		return
+	for child: Node in _relations_vbox.get_children():
+		child.queue_free()
+
+	var memory: Dictionary = _selected_agent.memory.social_memory
+	if memory.is_empty():
+		var lbl := Label.new()
+		lbl.text = "Sin relaciones registradas."
+		lbl.add_theme_font_size_override("font_size", 10)
+		lbl.add_theme_color_override("font_color", Color(0.50, 0.50, 0.55))
+		_relations_vbox.add_child(lbl)
+		return
+
+	for agent_id: int in memory:
+		_relations_vbox.add_child(_build_relation_debug_row(agent_id, memory[agent_id]))
+
+
+func _build_relation_debug_row(agent_id: int, entry: Dictionary) -> VBoxContainer:
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 4)
+
+	# Nombre y relación actual
+	var header := HBoxContainer.new()
+	var name_lbl := Label.new()
+	name_lbl.text = entry.get("name", "?")
+	name_lbl.add_theme_font_size_override("font_size", 11)
+	name_lbl.add_theme_color_override("font_color", Color(0.88, 0.88, 0.85))
+	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(name_lbl)
+
+	var reset_btn := Button.new()
+	reset_btn.text = "↺"
+	reset_btn.custom_minimum_size = Vector2(24.0, 22.0)
+	reset_btn.tooltip_text = "Resetear relación"
+	reset_btn.pressed.connect(func() -> void:
+		_selected_agent.memory.social_memory[agent_id]["affinity"]     = 0.0
+		_selected_agent.memory.social_memory[agent_id]["relationship"] = \
+			SocialMemory.Relationship.STRANGER
+		_refresh_relations_debug()
+		EventLog.push("[Debug] Relación con %s reseteada" % entry.get("name", "?"))
+	)
+	header.add_child(reset_btn)
+	vbox.add_child(header)
+
+	# Slider de afinidad
+	var affinity_row := HBoxContainer.new()
+	affinity_row.add_theme_constant_override("separation", 6)
+
+	var aff_lbl := Label.new()
+	aff_lbl.text = "Afinidad"
+	aff_lbl.add_theme_font_size_override("font_size", 9)
+	aff_lbl.add_theme_color_override("font_color", Color(0.50, 0.50, 0.58))
+	aff_lbl.custom_minimum_size = Vector2(52.0, 0.0)
+	affinity_row.add_child(aff_lbl)
+
+	var aff_slider := HSlider.new()
+	aff_slider.min_value = -100.0
+	aff_slider.max_value = 100.0
+	aff_slider.step      = 1.0
+	aff_slider.value     = entry.get("affinity", 0.0)
+	aff_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	affinity_row.add_child(aff_slider)
+
+	var aff_val_lbl := Label.new()
+	aff_val_lbl.text = "%.0f" % entry.get("affinity", 0.0)
+	aff_val_lbl.add_theme_font_size_override("font_size", 10)
+	aff_val_lbl.custom_minimum_size = Vector2(32.0, 0.0)
+	aff_val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	affinity_row.add_child(aff_val_lbl)
+
+	aff_slider.value_changed.connect(func(v: float) -> void:
+		aff_val_lbl.text = "%.0f" % v
+		if _selected_agent != null and \
+		   _selected_agent.memory.social_memory.has(agent_id):
+			_selected_agent.memory.social_memory[agent_id]["affinity"] = v
+			_selected_agent.memory._recalculate_relationship(agent_id)
+	)
+	vbox.add_child(affinity_row)
+
+	# Selector de Relationship
+	var rel_row := HBoxContainer.new()
+	rel_row.add_theme_constant_override("separation", 6)
+
+	var rel_lbl := Label.new()
+	rel_lbl.text = "Relación"
+	rel_lbl.add_theme_font_size_override("font_size", 9)
+	rel_lbl.add_theme_color_override("font_color", Color(0.50, 0.50, 0.58))
+	rel_lbl.custom_minimum_size = Vector2(52.0, 0.0)
+	rel_row.add_child(rel_lbl)
+
+	var rel_option := OptionButton.new()
+	rel_option.add_item("Desconocido", SocialMemory.Relationship.STRANGER)
+	rel_option.add_item("Conocido",    SocialMemory.Relationship.ACQUAINTANCE)
+	rel_option.add_item("Amigo",       SocialMemory.Relationship.FRIEND)
+	rel_option.add_item("Pareja",      SocialMemory.Relationship.PARTNER)
+	rel_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var current_rel: int = entry.get("relationship", 0)
+	rel_option.selected = current_rel
+
+	rel_option.item_selected.connect(func(idx: int) -> void:
+		var new_rel: SocialMemory.Relationship = \
+			rel_option.get_item_id(idx) as SocialMemory.Relationship
+		if _selected_agent != null and \
+		   _selected_agent.memory.social_memory.has(agent_id):
+			_selected_agent.memory.set_relationship(agent_id, new_rel)
+			# Si se asigna PARTNER, vincular también el bonded_partner
+			if new_rel == SocialMemory.Relationship.PARTNER:
+				var partner: BaseAgent = _find_agent_by_id(agent_id)
+				if partner != null:
+					_selected_agent.romance.bonded_partner = partner
+					EventLog.push("[Debug] %s vinculado como pareja de %s" % [
+						entry.get("name", "?"),
+						_selected_agent.identity.creature_name
+					])
+	)
+	rel_row.add_child(rel_option)
+	vbox.add_child(rel_row)
+
+	# Separador
+	var sep := HSeparator.new()
+	var sep_style := StyleBoxFlat.new()
+	sep_style.bg_color = Color(0.20, 0.20, 0.24, 0.55)
+	sep.add_theme_stylebox_override("separator", sep_style)
+	vbox.add_child(sep)
+
+	return vbox
+
+
+func _find_agent_by_id(instance_id: int) -> BaseAgent:
+	for node: Node in get_tree().get_nodes_in_group("agents"):
+		if node.get_instance_id() == instance_id:
+			return node as BaseAgent
+	return null

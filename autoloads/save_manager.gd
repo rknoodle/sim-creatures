@@ -103,18 +103,39 @@ func load_game(slot_id: String) -> bool:
 	var save_data: Dictionary = parsed as Dictionary
 	_world_time_elapsed = save_data.get("world", {}).get("time_elapsed", 0.0)
 
-	var agents: Array[BaseAgent] = _get_all_agents()
 	var agents_data: Array = save_data.get("agents", [])
+	var existing_agents: Array[BaseAgent] = _get_all_agents()
 
-	var count: int = mini(agents.size(), agents_data.size())
+	# Separar agentes preestablecidos de los creados en runtime
+	var preset_data: Array = []
+	var spawned_data: Array = []
+	for entry: Dictionary in agents_data:
+		if entry.get("is_spawned", false):
+			spawned_data.append(entry)
+		else:
+			preset_data.append(entry)
+
+	# Restaurar agentes preestablecidos por orden
+	var count: int = mini(existing_agents.size(), preset_data.size())
 	for i: int in range(count):
-		_deserialize_agent(agents[i], agents_data[i])
+		_deserialize_agent(existing_agents[i], preset_data[i])
 
-	_reconcile_relationships(agents)    # [NUEVO] — fuerza la restauración inmediata
+	# Instanciar agentes creados en runtime
+	var agent_scene: PackedScene = load("res://agents/base_agent.tscn")
+	for entry: Dictionary in spawned_data:
+		var new_agent: BaseAgent = agent_scene.instantiate() as BaseAgent
+		new_agent.identity        = IdentityData.new()
+		new_agent.chemical_profile = ChemicalProfile.new()
+		new_agent.brain            = BrainWeights.new()
+		get_tree().current_scene.add_child(new_agent)
+		await get_tree().process_frame
+		_deserialize_agent(new_agent, entry)
+
+	_reconcile_relationships(_get_all_agents())
 
 	var display_name: String = save_data.get("meta", {}).get("display_name", slot_id)
 	game_loaded.emit(slot_id)
-	EventLog.push("Partida '%s' cargada (%d criaturas)" % [display_name, count])
+	EventLog.push("Partida '%s' cargada" % display_name)
 	return true
 
 
@@ -193,24 +214,34 @@ func _serialize_agent(agent: BaseAgent) -> Dictionary:
 			"name":         entry["name"],
 			"affinity":     entry["affinity"],
 			"relationship": int(entry["relationship"]),
-			"met_at_unix":  entry.get("met_at_unix", Time.get_unix_time_from_system()),  # [NUEVO]
+			"met_at_unix":  entry.get("met_at_unix", Time.get_unix_time_from_system()),
 		})
 
 	return {
 		"name":         agent.identity.creature_name,
 		"gender":       int(agent.identity.gender),
+		"species":      agent.identity.species,
+		"body_scale":   agent.identity.body_scale,
+		"age_to_adult": agent.identity.age_to_adult,
 		"position_x":   agent.global_position.x,
 		"position_y":   agent.global_position.y,
 		"chemicals":    agent.chemical_profile.to_dict(),
 		"age_stage":    int(agent._age_stage),
 		"age_timer":    agent._age_timer,
 		"social_memory": memory_data,
+		"portrait":     _serialize_portrait(agent.identity.portrait),
+		"is_spawned":   true,  # Marca que fue creado en runtime
 	}
+
 
 
 func _deserialize_agent(agent: BaseAgent, data: Dictionary) -> void:
 	agent.identity.creature_name = data.get("name", agent.identity.creature_name)
-	agent.identity.gender = data.get("gender", int(agent.identity.gender)) as IdentityData.Gender
+	agent.identity.gender  = data.get("gender", int(agent.identity.gender)) \
+		as IdentityData.Gender
+	agent.identity.species = data.get("species", agent.identity.species)
+	agent.identity.body_scale   = data.get("body_scale", agent.identity.body_scale)
+	agent.identity.age_to_adult = data.get("age_to_adult", agent.identity.age_to_adult)
 
 	agent.global_position = Vector2(
 		data.get("position_x", agent.global_position.x),
@@ -218,12 +249,22 @@ func _deserialize_agent(agent: BaseAgent, data: Dictionary) -> void:
 	)
 
 	agent.chemical_profile.from_dict(data.get("chemicals", {}))
-
 	agent._age_stage = data.get("age_stage", int(agent._age_stage)) as BaseAgent.AgeStage
 	agent._age_timer = data.get("age_timer", agent._age_timer)
-	agent.chemical_profile.set_libido_active(agent._age_stage == BaseAgent.AgeStage.ADULT)
-
+	agent.chemical_profile.set_libido_active(
+		agent._age_stage == BaseAgent.AgeStage.ADULT
+	)
 	agent.memory.pending_restore = data.get("social_memory", [])
+
+	var portrait_data: Dictionary = data.get("portrait", {})
+	if not portrait_data.is_empty():
+		var portrait: PortraitData = _deserialize_portrait(portrait_data)
+		agent.identity.portrait = portrait
+		var portrait_component: AgentPortrait = \
+			agent.get_node_or_null("AgentPortrait") as AgentPortrait
+		if portrait_component != null:
+			portrait_component.apply(portrait)
+
 
 # — Añadir este método nuevo a save_manager.gd:
 
@@ -260,3 +301,55 @@ func _find_agent_by_name(agents: Array[BaseAgent], creature_name: String) -> Bas
 		if agent.identity.creature_name == creature_name:
 			return agent
 	return null
+
+func _serialize_portrait(portrait: PortraitData) -> Dictionary:
+	if portrait == null:
+		return {}
+	var result: Dictionary = {}
+	for layer_name: StringName in PortraitData.LAYER_NAMES:
+		var layer: PortraitLayerData = portrait.get_layer(layer_name)
+		var paths: Array = PortraitData.get_paths_for(layer_name)
+		var variant_index: int = -1  # -1 = ninguna textura
+		if layer.texture != null:
+			# Buscar el índice del path que corresponde a esta textura
+			for i: int in range(paths.size()):
+				var tex: Texture2D = load(paths[i]) as Texture2D
+				if tex == layer.texture:
+					variant_index = i
+					break
+		result[str(layer_name)] = {
+			"variant_index": variant_index,
+			"color_r": layer.color.r,
+			"color_g": layer.color.g,
+			"color_b": layer.color.b,
+			"color_a": layer.color.a,
+			"offset_x": layer.offset.x,
+			"offset_y": layer.offset.y,
+			"visible": layer.visible,
+		}
+	return result
+
+func _deserialize_portrait(data: Dictionary) -> PortraitData:
+	if data.is_empty():
+		return null
+	var portrait := PortraitData.new()
+	for layer_key: String in data:
+		var layer_name := StringName(layer_key)
+		var entry: Dictionary = data[layer_key]
+		var layer: PortraitLayerData = portrait.get_layer(layer_name)
+
+		var variant_index: int = entry.get("variant_index", -1)
+		if variant_index >= 0:
+			var paths: Array = PortraitData.get_paths_for(layer_name)
+			if variant_index < paths.size():
+				layer.texture = load(paths[variant_index]) as Texture2D
+
+		layer.color = Color(
+			entry.get("color_r", 1.0),
+			entry.get("color_g", 1.0),
+			entry.get("color_b", 1.0),
+			entry.get("color_a", 1.0),
+		)
+		layer.offset  = Vector2(entry.get("offset_x", 0.0), entry.get("offset_y", 0.0))
+		layer.visible = entry.get("visible", true)
+	return portrait

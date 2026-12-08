@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dnk15niif7kiv" path="res://main_world.gd" id="1_aac4l"]
 [ext_resource type="Script" uid="uid://dcheq3gfoc83b" path="res://world/free_camera.gd" id="2_o7wth"]
-[ext_resource type="Texture2D" uid="uid://dg4rv8xnl848r" path="res://_sprites/grass_bg.jpg" id="3_ffw8n"]
+[ext_resource type="Texture2D" uid="uid://d3018lb20gnb0" path="res://_sprites/grass_flat.png" id="3_e6qru"]
 [ext_resource type="PackedScene" uid="uid://bbiml8m864f21" path="res://base_agent_template.tscn" id="3_wly0c"]
 [ext_resource type="Resource" uid="uid://beujytrtjraqr" path="res://_resources/agent_01_profile.tres" id="4_ffw8n"]
 [ext_resource type="Resource" uid="uid://ctoo0ht43sd2e" path="res://_resources/agent_01_brain.tres" id="4_xftef"]
@@ -61,7 +61,7 @@ script = ExtResource("1_aac4l")
 [node name="Boundary" type="Node2D" parent="." unique_id=546139413]
 position = Vector2(-600, -350)
 script = ExtResource("19_vo8r4")
-floor_texture = ExtResource("3_ffw8n")
+floor_texture = ExtResource("3_e6qru")
 
 [node name="FloorSprite" type="Sprite2D" parent="Boundary" unique_id=222886745]
 

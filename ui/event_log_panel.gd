@@ -68,6 +68,14 @@ func _build_ui() -> void:
 	spawn_btn.add_theme_color_override("font_color", Color(0.65, 0.85, 1.0))
 	spawn_btn.pressed.connect(_on_spawn_button_pressed)
 	header_row.add_child(spawn_btn)
+	
+	var list_btn := Button.new()
+	list_btn.text = "📋 Lista"
+	list_btn.flat = true
+	list_btn.add_theme_font_size_override("font_size", 10)
+	list_btn.add_theme_color_override("font_color", Color(0.85, 0.75, 0.50))
+	list_btn.pressed.connect(_on_list_button_pressed)
+	header_row.add_child(list_btn)
 
 	root.add_child(header_row)   # ← en vez de root.add_child(title)
 
@@ -127,3 +135,14 @@ func _on_spawn_button_pressed() -> void:
 		_spawn_panel.position = Vector2(350.0, 50.0)
 		get_parent().add_child(_spawn_panel)
 	_spawn_panel.visible = not _spawn_panel.visible
+
+var _creature_list_panel: CreatureListPanel = null
+
+func _on_list_button_pressed() -> void:
+	if _creature_list_panel == null:
+		_creature_list_panel = CreatureListPanel.new()
+		_creature_list_panel.position = Vector2(20.0, 50.0)
+		get_parent().add_child(_creature_list_panel)
+	_creature_list_panel.visible = not _creature_list_panel.visible
+	if _creature_list_panel.visible:
+		_creature_list_panel._refresh_list()
