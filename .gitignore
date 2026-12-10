@@ -26,8 +26,5 @@ mono_crash.*.json
 # Asegurar que Git no ignore los archivos .gitkeep que usarás para salvar las carpetas
 !/assets/portrait/**/.gitkeep
 
-# Documentación y pruebas con Claude
-/CLAUDE.md
-
 # Progreso local (no versionado)
 /docs/progreso.md

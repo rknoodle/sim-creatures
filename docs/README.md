@@ -92,5 +92,5 @@ sim-creatures/
 
 - `README.md` (raíz): introducción original del proyecto. Está algo desactualizado
   (menciona una carpeta `scripts/` que no existe; la cámara vive en `world/`).
-- `CLAUDE.md` y `PROJECT_AUDIT.md`: ignorados por Git según `.gitignore`; no forman
-  parte de esta documentación.
+- `CLAUDE.md`: contexto operativo para Claude; **está versionado**. `docs/progreso.md`
+  es un diario local e ignorado por Git.
