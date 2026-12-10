@@ -30,6 +30,12 @@ func _ready() -> void:
 	assert(_agent != null, "CompanionController: debe ser hijo de BaseAgent.")
 
 
+## Limpia el acompañamiento activo (usado tras cargar una partida).
+func reset_state() -> void:
+	is_assisting = false
+	_assist_target_object = null
+
+
 func _physics_process(_delta: float) -> void:
 	var partner: BaseAgent = _get_bonded_partner()
 	if partner == null:

@@ -33,6 +33,10 @@ enum AgeStage { JUVENILE, ADULT }
 
 @export var start_age: float = 0.0
 
+## true si la criatura se creó en runtime (SpawnPanel); false para las de la escena.
+## SaveManager lo usa para distinguir agentes preset de los reconstruibles.
+@export var is_runtime_spawned: bool = false
+
 
 
 
@@ -289,6 +293,21 @@ func _return_to_wander() -> void:
 	_state = AgentState.WANDERING
 	_current_target = null
 	_current_action = &""
+	_wander.start(global_position)
+
+
+## Reinicia el estado transitorio tras cargar una partida.
+## No toca identidad, químicos ni cerebro; solo objetivos, romance y acompañamiento.
+func reset_runtime_state() -> void:
+	_state = AgentState.WANDERING
+	_social_target = null
+	_courtship_target = null
+	_current_target = null
+	_current_action = &""
+	velocity = Vector2.ZERO
+	_memory_node.clear()
+	_romance_node.reset_state()
+	_companion.reset_state()
 	_wander.start(global_position)
 
 

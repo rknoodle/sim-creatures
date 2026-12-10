@@ -366,6 +366,8 @@ func _on_spawn_pressed() -> void:
 		_show_status("Error: la escena no es un BaseAgent válido.", false)
 		return
 
+	new_agent.is_runtime_spawned = true
+
 	# Identidad
 	var id := IdentityData.new()
 	id.creature_name = _name_input.text.strip_edges()

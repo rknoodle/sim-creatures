@@ -46,7 +46,8 @@ Ratón: ver [UI y controles §1](06-ui-y-controles.md#1-controles).
 COURTING_ACTIVE, MATING, SOCIALIZING }`; `AgeStage { JUVENILE, ADULT }`.
 
 **Exports:** `move_speed: float = 80.0`, `chemical_profile: ChemicalProfile`,
-`brain: BrainWeights`, `identity: IdentityData`, `start_age: float = 0.0`.
+`brain: BrainWeights`, `identity: IdentityData`, `start_age: float = 0.0`,
+`is_runtime_spawned: bool = false` (true para criaturas creadas desde `SpawnPanel`).
 
 **Accesores:** `memory`, `romance`, `companion` (solo lectura).
 
@@ -74,6 +75,7 @@ COURTING_ACTIVE, MATING, SOCIALIZING }`; `AgeStage { JUVENILE, ADULT }`.
 | `_on_mating_triggered()` / `_apply_mating_movement()` / `_on_mating_finished(a,b)` | Apareamiento. |
 | `_check_survival_interruption()` / `_cancel_social_state()` | Interrupción por hambre/cansancio. |
 | `_return_to_wander()` | Vuelve a `WANDERING` y arranca el deambular. |
+| `reset_runtime_state()` | Limpia objetivos, memoria social, romance y acompañamiento tras cargar; reinicia el wander. |
 | `_validate_setup()` | Asserts de configuración. |
 
 ### 2.2 `SocialMemory` — `agents/social_memory.gd`
@@ -94,6 +96,7 @@ COURTING_ACTIVE, MATING, SOCIALIZING }`; `AgeStage { JUVENILE, ADULT }`.
 `adjust_affinity_direct(id, delta)`, `get_affinity(id)`, `get_relationship(id)`,
 `set_relationship(id, rel)`, `get_partner_id()`, `get_most_affine_id()`, `get_entry(id)`,
 `has_agent(id)`, `start_affinity_cooldown(id)`, `get_acquaintance_time(id)`,
+`clear()` (vacía memoria y cooldowns, conserva `pending_restore`),
 `try_restore_pending(agent)` *(sin uso)*.
 
 **Datos:** `social_memory: Dictionary`, `pending_restore: Array`.
@@ -131,7 +134,7 @@ aislamiento; solo `PARTNER` cuenta como compañía.
 **Métodos:** `initialize(memory)`, `try_begin_courtship() -> bool`,
 `try_begin_mating() -> bool`, `end_courtship()`, `end_bonding()`,
 `has_eligible_courtship_candidate() -> bool`, `has_eligible_mating_partner() -> bool`,
-`start_courtship_timer()`, `_find_best_courtship_candidate() -> BaseAgent`.
+`start_courtship_timer()`, `reset_state()`, `_find_best_courtship_candidate() -> BaseAgent`.
 
 ### 2.5 `CompanionController` — `agents/companion_controller.gd`
 
@@ -146,7 +149,7 @@ aislamiento; solo `PARTNER` cuenta como compañía.
 **Variables:** `is_assisting`, `_assist_target_object`.
 
 **Métodos:** `notify_action_started(target_object, chemical)`,
-`on_arrived_at_assist_target()`.
+`on_arrived_at_assist_target()`, `reset_state()`.
 
 ### 2.6 `SelectionComponent` — `agents/selection_component.gd`
 
@@ -382,7 +385,8 @@ Métodos: `register(object)`, `unregister(object)`,
 ### 6.4 `SaveManager` — `autoloads/save_manager.gd`
 
 Ver [Guardado y carga](08-guardado-y-carga.md). Señales: `game_saved`, `game_loaded`,
-`save_deleted`, `slots_refreshed`. Constante `SAVE_DIR = "user://saves/"`.
+`save_deleted`, `slots_refreshed`. Constantes: `SAVE_DIR = "user://saves/"`,
+`AGENT_TEMPLATE_PATH = "res://base_agent_template.tscn"`, `SAVE_FORMAT_VERSION = 1`.
 
 ---
 
@@ -460,17 +464,17 @@ imágenes de `assets/portrait/`.
 |---|---:|---|
 | `ui/debug_panel.gd` | 787 | `DebugPanel` |
 | `ui/creature_inspector.gd` | 631 | `CreatureInspector` |
-| `agents/base_agent.gd` | 598 | `BaseAgent` |
+| `agents/base_agent.gd` | 617 | `BaseAgent` |
 | `ui/portrait/portrait_editor.gd` | 471 | `PortraitEditor` |
-| `ui/spawn_panel.gd` | 439 | `SpawnPanel` |
-| `autoloads/save_manager.gd` | 355 | — |
-| `agents/romance_controller.gd` | 315 | `RomanceController` |
+| `ui/spawn_panel.gd` | 441 | `SpawnPanel` |
+| `autoloads/save_manager.gd` | 428 | — |
+| `agents/romance_controller.gd` | 326 | `RomanceController` |
 | `ui/pause_menu.gd` | 261 | `PauseMenu` |
 | `ui/creature_list_panel.gd` | 228 | `CreatureListPanel` |
-| `agents/social_memory.gd` | 175 | `SocialMemory` |
+| `agents/social_memory.gd` | 182 | `SocialMemory` |
 | `main_world.tscn` | 159 | — |
 | `ui/event_log_panel.gd` | 148 | `EventLogPanel` |
-| `agents/companion_controller.gd` | 146 | `CompanionController` |
+| `agents/companion_controller.gd` | 152 | `CompanionController` |
 | `resources/action_selector.gd` | 139 | `ActionSelector` |
 | `agents/agent_particles.gd` | 136 | `AgentParticles` |
 | `base_agent_template.tscn` | 128 | — |

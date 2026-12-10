@@ -128,15 +128,15 @@ Ordenados por impacto. Las referencias son orientativas (líneas del estado actu
 
 ### Críticos
 
-1. **La carga de partidas está rota.**
-   - `autoloads/save_manager.gd:124` carga `res://agents/base_agent.tscn`, que **no
-     existe** (la plantilla es `res://base_agent_template.tscn`).
-   - `_serialize_agent()` marca **todos** los agentes como `is_spawned: true`
-     (`save_manager.gd:233`), así que nunca se restauran los agentes preestablecidos.
-   - No se eliminan los agentes existentes antes de reconstruir.
-   - Efecto: al cargar un slot con agentes, `load()` devuelve `null` y se produce un error
-     de ejecución.
-   - Ver [Guardado y carga §6](08-guardado-y-carga.md#6-problemas-conocidos-importante).
+Ninguno pendiente.
+
+1. ~~**La carga de partidas está rota.**~~ **Resuelto (2026-12-10).**
+   - La carga usa `res://base_agent_template.tscn`; `is_spawned` refleja el flag real
+     `BaseAgent.is_runtime_spawned`; los presets se emparejan por nombre y las criaturas
+     de runtime se eliminan antes de reconstruir.
+   - Formato con `format_version` (v1); los saves sin versión usan el camino legacy.
+   - Quedan limitaciones no críticas (serialización incompleta, saves legacy, nombres
+     duplicados). Ver [Guardado y carga §6](08-guardado-y-carga.md#6-limitaciones-conocidas).
 
 ### Altos
 
@@ -246,6 +246,7 @@ Al no haber tests, la verificación es manual:
 3. Seleccionar una criatura (clic o F2) e inspeccionar químicos/relaciones.
 4. Forzar estados desde `DebugPanel` (F1): subir líbido y afinidad para probar cortejo y
    apareamiento.
-5. Probar guardado/carga desde `PauseMenu` (Esc), teniendo en cuenta el problema conocido
-   de carga.
+5. Probar guardado/carga desde `PauseMenu` (Esc): crear una criatura, guardar, cargar y
+   comprobar que no hay duplicados y que Kri/Noe conservan sprite y retrato. Las
+   criaturas de runtime pierden cerebro y velocidad (ver §6.3).
 6. Revisar el historial de eventos (esquina inferior izquierda) para seguir el flujo.

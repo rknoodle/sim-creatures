@@ -63,6 +63,7 @@ Reglas:
 | `set_relationship(id, relationship)` | Fuerza el estado (usado para `PARTNER`). |
 | `get_partner_id()` | Primer `PARTNER` o −1. |
 | `get_most_affine_id()` | ID con mayor afinidad. |
+| `clear()` | Vacía memoria y cooldowns; conserva `pending_restore`. Se usa al cargar. |
 
 Señales: `affinity_changed(agent_id, new_affinity)`,
 `new_agent_met(agent_id, agent_name)`, `relationship_changed(agent_id, new_relationship)`.
@@ -71,6 +72,9 @@ Señales: `affinity_changed(agent_id, new_affinity)`,
 
 - `pending_restore: Array` guarda entradas `{name, affinity, relationship, met_at_unix}`
   del guardado.
+- Al cargar, `BaseAgent.reset_runtime_state()` llama a `SocialMemory.clear()` (vacía la
+  memoria de la sesión actual sin tocar `pending_restore`) y después
+  `SaveManager._reconcile_relationships()` aplica el guardado.
 - `try_restore_pending(agent)` aplica la entrada que coincide por nombre. **Actualmente
   no se llama desde ningún sitio**: `SaveManager._reconcile_relationships()` hace la
   reconciliación directamente (ver [Guardado y carga](08-guardado-y-carga.md)).

@@ -243,6 +243,7 @@ Detalle completo en [Sistema social](04-sistema-social.md).
 - Varias responsabilidades concentradas en `BaseAgent` (estados, movimiento,
   interacción, cortejo, socialización).
 - Lógica y constantes duplicadas entre componentes (químicos, umbrales, mapeos).
-- Sistema de guardado actualmente **roto** para el flujo completo (ver
-  [problemas conocidos](10-desarrollo-y-estado.md#6-problemas-conocidos-y-deuda-técnica)).
+- Sistema de guardado funcional pero con **persistencia incompleta**: no guarda
+  `BrainWeights`, tasas químicas ni `move_speed` (ver
+  [limitaciones de carga](08-guardado-y-carga.md#6-limitaciones-conocidas)).
 - Sin pruebas automatizadas ni escenas de test.

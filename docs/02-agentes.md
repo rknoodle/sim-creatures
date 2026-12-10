@@ -68,6 +68,7 @@ enum AgeStage { JUVENILE, ADULT }
 | `brain` | `BrainWeights` | — | Pesos del cerebro (obligatorio). |
 | `identity` | `IdentityData` | — | Nombre, género, especie, edad, sprite/retrato. |
 | `start_age` | `float` | 0 | Edad inicial en segundos (además de `identity.start_age`). |
+| `is_runtime_spawned` | `bool` | false | `true` si se creó desde `SpawnPanel`; `false` para los preset de la escena. Lo usa `SaveManager`. |
 
 Los asserts de `_validate_setup()` (base_agent.gd:346) exigen todos los nodos hijos,
 `chemical_profile`, `brain`, `Sprite2D` y `AgentParticles`; `identity` se genera si falta.

@@ -61,6 +61,17 @@ func initialize(memory: SocialMemory) -> void:
 	_memory = memory
 
 
+## Limpia el estado de cortejo/apareamiento (usado tras cargar una partida).
+func reset_state() -> void:
+	bonded_partner = null
+	is_courting = false
+	current_partner = null
+	is_bonding = false
+	is_pursuer = true
+	_courtship_timer = 0.0
+	_bonding_timer = 0.0
+
+
 func _physics_process(delta: float) -> void:
 	if is_bonding:
 		_tick_bonding(delta)

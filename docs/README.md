@@ -4,10 +4,11 @@ Documentación técnica del proyecto **sim-creatures**: un prototipo de simulaci
 artificial en **Godot 4.7** donde criaturas autónomas gestionan necesidades fisiológicas,
 aprenden asociaciones simples, se socializan, cortejan, forman parejas y se reproducen.
 
-> Estado documentado: **10 de diciembre de 2026**, rama `claude-test`, commit `0bcdf56`.
-> La documentación describe el código tal cual está; incluye una sección de
+> Estado documentado: **10 de diciembre de 2026**, rama `claude-test`, commit `0bcdf56`
+> más cambios locales (carga de partidas corregida, formato v1). La documentación
+> describe el código tal cual está; incluye una sección de
 > [problemas conocidos](10-desarrollo-y-estado.md#6-problemas-conocidos-y-deuda-técnica)
-> con fallos reales detectados durante la revisión.
+> con fallos y deuda técnica reales.
 
 ## Por dónde empezar
 

@@ -9,6 +9,8 @@ signal save_deleted(slot_id: String)
 signal slots_refreshed
 
 const SAVE_DIR: String = "user://saves/"
+const AGENT_TEMPLATE_PATH: String = "res://base_agent_template.tscn"
+const SAVE_FORMAT_VERSION: int = 1
 
 var _world_time_elapsed: float = 0.0
 
@@ -55,6 +57,7 @@ func save_game(slot_id: String, display_name: String = "") -> bool:
 	var final_display_name: String = display_name if display_name != "" else slot_id
 
 	var save_data: Dictionary = {
+		"format_version": SAVE_FORMAT_VERSION,
 		"meta": {
 			"display_name": final_display_name,
 			"saved_at_unix": Time.get_unix_time_from_system(),
@@ -104,9 +107,24 @@ func load_game(slot_id: String) -> bool:
 	_world_time_elapsed = save_data.get("world", {}).get("time_elapsed", 0.0)
 
 	var agents_data: Array = save_data.get("agents", [])
-	var existing_agents: Array[BaseAgent] = _get_all_agents()
+	var format_version: int = int(save_data.get("format_version", 0))
 
-	# Separar agentes preestablecidos de los creados en runtime
+	if format_version < SAVE_FORMAT_VERSION:
+		await _load_legacy_save(agents_data)
+	else:
+		await _load_current_save(agents_data)
+
+	_reconcile_relationships(_get_all_agents())
+
+	var display_name: String = save_data.get("meta", {}).get("display_name", slot_id)
+	game_loaded.emit(slot_id)
+	EventLog.push("Partida '%s' cargada" % display_name)
+	return true
+
+
+## Carga del formato actual: conserva los agentes preset de la escena y
+## reconstruye desde la plantilla solo los creados en runtime.
+func _load_current_save(agents_data: Array) -> void:
 	var preset_data: Array = []
 	var spawned_data: Array = []
 	for entry: Dictionary in agents_data:
@@ -115,28 +133,82 @@ func load_game(slot_id: String) -> bool:
 		else:
 			preset_data.append(entry)
 
-	# Restaurar agentes preestablecidos por orden
-	var count: int = mini(existing_agents.size(), preset_data.size())
-	for i: int in range(count):
-		_deserialize_agent(existing_agents[i], preset_data[i])
+	# Nombres de los preset que deben sobrevivir a la carga.
+	var preset_names: Dictionary = {}
+	for entry: Dictionary in preset_data:
+		preset_names[entry.get("name", "")] = true
 
-	# Instanciar agentes creados en runtime
-	var agent_scene: PackedScene = load("res://agents/base_agent.tscn")
+	# Eliminar criaturas de runtime y preset que no estén en el save.
+	var to_remove: Array[BaseAgent] = []
+	for agent: BaseAgent in _get_all_agents():
+		if agent.is_runtime_spawned:
+			to_remove.append(agent)
+		elif not preset_names.has(agent.identity.creature_name):
+			to_remove.append(agent)
+	for agent: BaseAgent in to_remove:
+		agent.queue_free()
+	if not to_remove.is_empty():
+		await get_tree().process_frame
+
+	# Restaurar presets sobre los agentes de escena (emparejando por nombre).
+	for entry: Dictionary in preset_data:
+		var creature_name: String = entry.get("name", "")
+		var target: BaseAgent = _find_agent_by_name(_get_all_agents(), creature_name)
+		if target == null:
+			target = _instantiate_agent(false)
+			if target == null:
+				continue
+			await get_tree().process_frame
+		_deserialize_agent(target, entry)
+		target.reset_runtime_state()
+
+	# Recrear las criaturas creadas en runtime.
 	for entry: Dictionary in spawned_data:
-		var new_agent: BaseAgent = agent_scene.instantiate() as BaseAgent
-		new_agent.identity        = IdentityData.new()
-		new_agent.chemical_profile = ChemicalProfile.new()
-		new_agent.brain            = BrainWeights.new()
-		get_tree().current_scene.add_child(new_agent)
+		var new_agent: BaseAgent = _instantiate_agent(true)
+		if new_agent == null:
+			continue
 		await get_tree().process_frame
 		_deserialize_agent(new_agent, entry)
+		new_agent.reset_runtime_state()
 
-	_reconcile_relationships(_get_all_agents())
 
-	var display_name: String = save_data.get("meta", {}).get("display_name", slot_id)
-	game_loaded.emit(slot_id)
-	EventLog.push("Partida '%s' cargada" % display_name)
-	return true
+## Carga de saves anteriores al formato versionado (todos los agentes se marcaban
+## como "spawned"). Se eliminan los actuales y se recrean todos desde la plantilla.
+func _load_legacy_save(agents_data: Array) -> void:
+	var removed: bool = false
+	for agent: BaseAgent in _get_all_agents():
+		agent.queue_free()
+		removed = true
+	if removed:
+		await get_tree().process_frame
+
+	for entry: Dictionary in agents_data:
+		var new_agent: BaseAgent = _instantiate_agent(true)
+		if new_agent == null:
+			continue
+		await get_tree().process_frame
+		_deserialize_agent(new_agent, entry)
+		new_agent.reset_runtime_state()
+
+
+## Instancia una criatura desde la plantilla con recursos propios.
+func _instantiate_agent(is_runtime: bool) -> BaseAgent:
+	var agent_scene: PackedScene = load(AGENT_TEMPLATE_PATH)
+	if agent_scene == null:
+		push_error("SaveManager: no se pudo cargar '%s'." % AGENT_TEMPLATE_PATH)
+		return null
+
+	var new_agent: BaseAgent = agent_scene.instantiate() as BaseAgent
+	if new_agent == null:
+		push_error("SaveManager: '%s' no es un BaseAgent." % AGENT_TEMPLATE_PATH)
+		return null
+
+	new_agent.identity           = IdentityData.new()
+	new_agent.chemical_profile   = ChemicalProfile.new()
+	new_agent.brain              = BrainWeights.new()
+	new_agent.is_runtime_spawned = is_runtime
+	get_tree().current_scene.add_child(new_agent)
+	return new_agent
 
 
 func delete_save(slot_id: String) -> bool:
@@ -193,7 +265,7 @@ func _read_slot_metadata(slot_id: String) -> Dictionary:
 		"display_name":     meta.get("display_name", slot_id),
 		"saved_at_readable": meta.get("saved_at_readable", "—"),
 		"saved_at_unix":    meta.get("saved_at_unix", 0),
-		"agent_count":      meta.get("agent_count", 0),
+		"agent_count":      int(meta.get("agent_count", 0)),
 	}
 
 
@@ -201,7 +273,7 @@ func _get_all_agents() -> Array[BaseAgent]:
 	var result: Array[BaseAgent] = []
 	for node: Node in get_tree().get_nodes_in_group("agents"):
 		var agent := node as BaseAgent
-		if agent != null:
+		if agent != null and not agent.is_queued_for_deletion():
 			result.append(agent)
 	return result
 
@@ -230,14 +302,14 @@ func _serialize_agent(agent: BaseAgent) -> Dictionary:
 		"age_timer":    agent._age_timer,
 		"social_memory": memory_data,
 		"portrait":     _serialize_portrait(agent.identity.portrait),
-		"is_spawned":   true,  # Marca que fue creado en runtime
+		"is_spawned":   agent.is_runtime_spawned,
 	}
 
 
 
 func _deserialize_agent(agent: BaseAgent, data: Dictionary) -> void:
 	agent.identity.creature_name = data.get("name", agent.identity.creature_name)
-	agent.identity.gender  = data.get("gender", int(agent.identity.gender)) \
+	agent.identity.gender  = int(data.get("gender", int(agent.identity.gender))) \
 		as IdentityData.Gender
 	agent.identity.species = data.get("species", agent.identity.species)
 	agent.identity.body_scale   = data.get("body_scale", agent.identity.body_scale)
@@ -249,7 +321,7 @@ func _deserialize_agent(agent: BaseAgent, data: Dictionary) -> void:
 	)
 
 	agent.chemical_profile.from_dict(data.get("chemicals", {}))
-	agent._age_stage = data.get("age_stage", int(agent._age_stage)) as BaseAgent.AgeStage
+	agent._age_stage = int(data.get("age_stage", int(agent._age_stage))) as BaseAgent.AgeStage
 	agent._age_timer = data.get("age_timer", agent._age_timer)
 	agent.chemical_profile.set_libido_active(
 		agent._age_stage == BaseAgent.AgeStage.ADULT
@@ -287,7 +359,8 @@ func _reconcile_relationships(agents: Array[BaseAgent]) -> void:
 			agent.memory.social_memory[target_id]["met_at_unix"] = entry.get(
 				"met_at_unix", Time.get_unix_time_from_system()
 			)
-			var relationship: SocialMemory.Relationship = entry["relationship"] as SocialMemory.Relationship
+			var relationship: SocialMemory.Relationship = \
+				int(entry["relationship"]) as SocialMemory.Relationship
 			agent.memory.set_relationship(target_id, relationship)
 
 			if relationship == SocialMemory.Relationship.PARTNER:
@@ -338,7 +411,7 @@ func _deserialize_portrait(data: Dictionary) -> PortraitData:
 		var entry: Dictionary = data[layer_key]
 		var layer: PortraitLayerData = portrait.get_layer(layer_name)
 
-		var variant_index: int = entry.get("variant_index", -1)
+		var variant_index: int = int(entry.get("variant_index", -1))
 		if variant_index >= 0:
 			var paths: Array = PortraitData.get_paths_for(layer_name)
 			if variant_index < paths.size():

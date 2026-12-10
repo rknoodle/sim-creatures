@@ -51,9 +51,11 @@ está en `docs/README.md`. No repitas esa información.
   `debug/social_debug_overlay.gd`, `ui/inspector_anchor.gd`, `noxara.tres`. El `.tmp` de
   la raíz es basura: no lo reutilices ni lo commitees.
 - **SaveManager/JSON:** agentes por nombre, `relationship` entero, retratos por índice de
-  variante. Cambia campos de forma compatible (defaults). La carga está rota:
-  `save_manager.gd` carga `res://agents/base_agent.tscn` (no existe) y marca todo
-  `is_spawned: true`; no asumas que funciona.
+  variante. Cambia campos de forma compatible (defaults). La carga funciona (formato v1,
+  2026-12-10): usa `res://base_agent_template.tscn`, `BaseAgent.is_runtime_spawned`
+  distingue preset de runtime, los presets se emparejan por nombre y los saves sin
+  `format_version` van por el camino legacy. No serializa aún `BrainWeights`, tasas,
+  `move_speed`, `start_age` ni sprite: las criaturas recreadas los pierden.
 - **Jolt** es física 3D en un juego 2D: residual, no afecta. Igual D3D12.
 - `BaseAgent._validate_setup()` exige todos los nodos hijos: al añadir/quitar componentes
   actualiza `base_agent_template.tscn`, instancias y asserts.
@@ -91,8 +93,6 @@ Para cambios triviales (typos, renombrar una variable) puedes saltar los pasos
 
 ## Dudas por resolver
 
-- ¿La carga de partidas debe arreglarse apuntando a `base_agent_template.tscn`, o se
-  prevé crear `agents/base_agent.tscn` y un flag real de `is_spawned`?
 - ¿Se pueden eliminar `decision_maker.gd`, los overlays deprecados y el `.tmp`, o se
   conservan por historial?
 - ¿El área de spawn de `SpawnPanel` fuera del `Boundary` es intencional?

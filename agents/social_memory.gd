@@ -31,6 +31,13 @@ func initialize_for(agent: BaseAgent) -> void:
 	_owner_agent = agent
 
 
+## Vacía la memoria social y los cooldowns de afinidad.
+## Conserva pending_restore (usado al cargar una partida).
+func clear() -> void:
+	social_memory.clear()
+	_affinity_cooldowns.clear()
+
+
 func meet(agent: BaseAgent) -> bool:
 	var agent_id: int = agent.get_instance_id()
 	if social_memory.has(agent_id):

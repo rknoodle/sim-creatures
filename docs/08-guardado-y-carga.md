@@ -38,6 +38,7 @@ Metadatos que devuelve `list_slots()` por slot:
 
 ```json
 {
+  "format_version": 1,
   "meta": {
     "display_name": "Partida 2026-12-10 16:30:00",
     "saved_at_unix": 1765405800.0,
@@ -75,7 +76,7 @@ Metadatos que devuelve `list_slots()` por slot:
                   "color_b": 0.64, "color_a": 1.0,
                   "offset_x": 0.0, "offset_y": 0.0, "visible": true }
       },
-      "is_spawned": true
+      "is_spawned": false
     }
   ]
 }
@@ -83,6 +84,8 @@ Metadatos que devuelve `list_slots()` por slot:
 
 `relationship` es el entero del enum: `0 = STRANGER`, `1 = ACQUAINTANCE`,
 `2 = FRIEND`, `3 = PARTNER`. `age_stage`: `0 = JUVENILE`, `1 = ADULT`.
+`is_spawned` refleja `BaseAgent.is_runtime_spawned`: `false` para los agentes preset
+de la escena (Kri/Noe) y `true` para los creados desde `SpawnPanel`.
 
 ## 4. Qué se guarda y qué no
 
@@ -94,7 +97,7 @@ Metadatos que devuelve `list_slots()` por slot:
 - etapa de edad y `age_timer`;
 - memoria social (nombre, afinidad, relación y `met_at_unix`);
 - retrato (variante, color, offset y visibilidad por capa);
-- marca `is_spawned`.
+- `is_spawned` (el valor real de `BaseAgent.is_runtime_spawned`).
 
 **No se guarda:**
 
@@ -113,19 +116,36 @@ Metadatos que devuelve `list_slots()` por slot:
 load_game(slot_id)
   ├─ lee y parsea el JSON; si falta o está corrupto → false
   ├─ _world_time_elapsed = world.time_elapsed
-  ├─ separa agents por is_spawned:
-  │     preset_data  ← is_spawned == false
-  │     spawned_data ← is_spawned == true
-  ├─ restaura preset_data sobre los agentes existentes, por orden
-  │     count = min(existentes, preset_data)
-  ├─ para cada spawned_data:
-  │     agent_scene = load("res://agents/base_agent.tscn")   ← PROBLEMA
-  │     instancia, crea resources nuevos, añade a current_scene,
-  │     espera un frame y deserializa
+  ├─ format_version = save.format_version (0 si falta)
+  ├─ si format_version < 1 → _load_legacy_save()
+  │     elimina todos los agentes actuales y recrea cada entrada desde la plantilla
+  ├─ si no → _load_current_save()
+  │     ├─ separa agents por is_spawned:
+  │     │     preset_data  ← is_spawned == false
+  │     │     spawned_data ← is_spawned == true
+  │     ├─ elimina los agentes actuales que sean de runtime o
+  │     │     preset cuyo nombre no esté en el save
+  │     ├─ restaura cada preset sobre el agente de escena con el mismo nombre;
+  │     │     si no existe, lo instancia desde base_agent_template.tscn
+  │     │     (is_runtime_spawned = false)
+  │     ├─ instancia cada entrada spawned desde base_agent_template.tscn
+  │     │     (is_runtime_spawned = true)
+  │     └─ por cada agente: _deserialize_agent() + reset_runtime_state()
   ├─ _reconcile_relationships(todos los agentes)
   ├─ emite game_loaded y registra en EventLog
   └─ true
 ```
+
+- `_instantiate_agent()` (`save_manager.gd`) crea un `BaseAgent` desde
+  `res://base_agent_template.tscn` con `IdentityData`, `ChemicalProfile` y
+  `BrainWeights` nuevos.
+- `BaseAgent.reset_runtime_state()` limpia objetivos, memoria social, romance y
+  acompañamiento, y reinicia el wander en la posición cargada. Evita que un agente
+  quede atascado en un estado (p. ej. `COURTING`) de la sesión anterior.
+- `SocialMemory.clear()` no toca `pending_restore`; la reconciliación posterior sigue
+  funcionando.
+- Los `float` del JSON se convierten explícitamente a `int`/enum al deserializar
+  (`gender`, `age_stage`, `relationship`, `variant_index`, `agent_count`).
 
 ### 5.1 Reconciliación de relaciones
 
@@ -147,44 +167,28 @@ agentes.
 > `SocialMemory.try_restore_pending()` implementa una reconciliación alternativa por
 > nombre, pero **no se llama** desde ningún sitio; la que se usa es la del `SaveManager`.
 
-## 6. Problemas conocidos (importante)
+## 6. Limitaciones conocidas
 
-El flujo de carga está **roto en el estado actual del repositorio**:
+Los antiguos fallos críticos (ruta `agents/base_agent.tscn` inexistente, `is_spawned`
+siempre `true`, duplicados al cargar) se corrigieron el **2026-12-10**. Quedan estas
+limitaciones:
 
-1. **Ruta de escena inexistente.**
-   `save_manager.gd:124` hace `load("res://agents/base_agent.tscn")`, pero ese archivo no
-   existe: la plantilla real es `res://base_agent_template.tscn` (raíz). `load()` devuelve
-   `null` y `null.instantiate()` produce un error de ejecución al cargar cualquier slot que
-   tenga agentes en `spawned_data`.
-
-2. **Todo se serializa como `is_spawned: true`.**
-   `_serialize_agent()` termina con `"is_spawned": true` de forma fija
-   (`save_manager.gd:233`), incluso para los agentes preestablecidos de la escena. Por
-   tanto `preset_data` siempre queda vacío y los agentes existentes **nunca** se
-   deserializan; en su lugar se intenta instanciar escena nueva.
-
-3. **No se eliminan los agentes actuales antes de cargar.**
-   Si la carga llegara a instanciar, se duplicarían las criaturas respecto a las que ya
-   están en la escena.
-
-4. **`load_game` mezcla `await` con retorno `bool`.**
-   La función solo se comporta como corrutina cuando recorre el camino de `spawned_data`;
-   el llamador (`PauseMenu._on_load_pressed`) hace `await`, lo cual es correcto, pero
-   cualquier otro llamador debe recordarlo.
-
-5. **Serialización incompleta.**
-   Cerebro, tasas químicas, velocidad y flags de estado no se conservan, así que una
-   partida “cargada” no reproduce exactamente la simulación guardada.
-
-### Correcciones sugeridas (sin implementar)
-
-- Cambiar la ruta a `res://base_agent_template.tscn` (o crear `agents/base_agent.tscn`).
-- Marcar `is_spawned` con un flag real: los agentes de la escena principal deberían ser
-  `false`, y `SpawnPanel`/`SaveManager` deberían marcar `true` a los creados en runtime
-  (por ejemplo con un `@export var is_runtime_spawned` en `BaseAgent`).
-- En `load_game`, eliminar o reciclar los agentes actuales antes de reconstruir.
-- Guardar `brain.weights`, tasas químicas y `move_speed` si se quiere persistencia fiel.
-- Añadir versión al formato (`"format_version": 1`) para futuras migraciones.
+1. **Serialización incompleta.** No se guardan `brain.weights`, tasas químicas,
+   `move_speed`, `start_age` ni la ruta/identidad del sprite. Las criaturas recreadas
+   desde la plantilla (todas las de runtime y cualquier preset que se instancie por
+   faltar en escena) pierden cerebro y velocidad; Kri/Noe conservan sprite, cerebro y
+   retrato mientras sigan siendo los agentes de escena.
+2. **Saves legacy (sin `format_version`).** Se eliminan todas las criaturas actuales y
+   se recrean desde la plantilla, así que Kri/Noe también pierden sprite y cerebro en
+   esa carga. Los fallos solo se corrigen en saves nuevos.
+3. **Emparejamiento por nombre.** Si dos criaturas comparten nombre, la reconciliación
+   de relaciones y la restauración de presets es ambigua (limitación preexistente).
+4. **Estados y mundo no persistidos.** La máquina de estados, objetos (reservas),
+   cortejo/pareja activos y criaturas eliminadas no se guardan. Al cargar, el estado
+   transitorio se reinicia (`WANDERING`) y las relaciones se reconstruyen desde la
+   memoria social.
+5. **`load_game` mezcla `await` con retorno `bool`.** El llamador
+   (`PauseMenu._on_load_pressed`) debe usar `await`; cualquier otro llamador también.
 
 ## 7. Retratos en el guardado
 
