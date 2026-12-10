@@ -85,3 +85,28 @@ func from_dict(data: Dictionary) -> void:
 	loneliness = data.get("loneliness", 0.0)
 	pain       = data.get("pain", 0.0)
 	libido     = data.get("libido", 0.0)
+
+
+## Serializa solo las tasas de cambio (los niveles ya van en to_dict()).
+func rates_to_dict() -> Dictionary:
+	return {
+		"hunger_rate":                 hunger_rate,
+		"fatigue_rate":                fatigue_rate,
+		"pain_rate":                   pain_rate,
+		"libido_rate":                 libido_rate,
+		"loneliness_isolated_rate":    loneliness_isolated_rate,
+		"loneliness_accompanied_rate": loneliness_accompanied_rate,
+	}
+
+
+func rates_from_dict(data: Dictionary) -> void:
+	hunger_rate                 = float(data.get("hunger_rate", hunger_rate))
+	fatigue_rate                = float(data.get("fatigue_rate", fatigue_rate))
+	pain_rate                   = float(data.get("pain_rate", pain_rate))
+	libido_rate                 = float(data.get("libido_rate", libido_rate))
+	loneliness_isolated_rate    = float(data.get(
+		"loneliness_isolated_rate", loneliness_isolated_rate
+	))
+	loneliness_accompanied_rate = float(data.get(
+		"loneliness_accompanied_rate", loneliness_accompanied_rate
+	))

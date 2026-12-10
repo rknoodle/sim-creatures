@@ -154,12 +154,16 @@ func _load_current_save(agents_data: Array) -> void:
 	for entry: Dictionary in preset_data:
 		var creature_name: String = entry.get("name", "")
 		var target: BaseAgent = _find_agent_by_name(_get_all_agents(), creature_name)
+		var created: bool = false
 		if target == null:
 			target = _instantiate_agent(false)
 			if target == null:
 				continue
 			await get_tree().process_frame
+			created = true
 		_deserialize_agent(target, entry)
+		if created:
+			target.apply_identity_visuals()
 		target.reset_runtime_state()
 
 	# Recrear las criaturas creadas en runtime.
@@ -169,6 +173,7 @@ func _load_current_save(agents_data: Array) -> void:
 			continue
 		await get_tree().process_frame
 		_deserialize_agent(new_agent, entry)
+		new_agent.apply_identity_visuals()
 		new_agent.reset_runtime_state()
 
 
@@ -188,6 +193,7 @@ func _load_legacy_save(agents_data: Array) -> void:
 			continue
 		await get_tree().process_frame
 		_deserialize_agent(new_agent, entry)
+		new_agent.apply_identity_visuals()
 		new_agent.reset_runtime_state()
 
 
@@ -294,10 +300,19 @@ func _serialize_agent(agent: BaseAgent) -> Dictionary:
 		"gender":       int(agent.identity.gender),
 		"species":      agent.identity.species,
 		"body_scale":   agent.identity.body_scale,
+		"body_scale_range": agent.identity.body_scale_range,
 		"age_to_adult": agent.identity.age_to_adult,
+		"identity_start_age": agent.identity.start_age,
+		"courtship_pursue_speed_multiplier": \
+			agent.identity.courtship_pursue_speed_multiplier,
+		"sprite_path":  _texture_path(agent.identity.sprite_texture),
 		"position_x":   agent.global_position.x,
 		"position_y":   agent.global_position.y,
+		"move_speed":   agent.move_speed,
+		"start_age":    agent.start_age,
 		"chemicals":    agent.chemical_profile.to_dict(),
+		"chemical_rates": agent.chemical_profile.rates_to_dict(),
+		"brain_weights": agent.brain.to_dict(),
 		"age_stage":    int(agent._age_stage),
 		"age_timer":    agent._age_timer,
 		"social_memory": memory_data,
@@ -306,23 +321,51 @@ func _serialize_agent(agent: BaseAgent) -> Dictionary:
 	}
 
 
+## Devuelve la ruta de una textura apta para persistir, o "" si no la tiene.
+func _texture_path(texture: Texture2D) -> String:
+	if texture == null:
+		return ""
+	return texture.resource_path
+
+
 
 func _deserialize_agent(agent: BaseAgent, data: Dictionary) -> void:
 	agent.identity.creature_name = data.get("name", agent.identity.creature_name)
 	agent.identity.gender  = int(data.get("gender", int(agent.identity.gender))) \
 		as IdentityData.Gender
 	agent.identity.species = data.get("species", agent.identity.species)
-	agent.identity.body_scale   = data.get("body_scale", agent.identity.body_scale)
-	agent.identity.age_to_adult = data.get("age_to_adult", agent.identity.age_to_adult)
+	agent.identity.body_scale   = float(data.get("body_scale", agent.identity.body_scale))
+	agent.identity.body_scale_range = float(data.get(
+		"body_scale_range", agent.identity.body_scale_range
+	))
+	agent.identity.age_to_adult = float(data.get("age_to_adult", agent.identity.age_to_adult))
+	agent.identity.start_age = float(data.get(
+		"identity_start_age", agent.identity.start_age
+	))
+	agent.identity.courtship_pursue_speed_multiplier = float(data.get(
+		"courtship_pursue_speed_multiplier",
+		agent.identity.courtship_pursue_speed_multiplier
+	))
+
+	var sprite_path: String = data.get("sprite_path", "")
+	if sprite_path != "":
+		var sprite_tex: Texture2D = load(sprite_path) as Texture2D
+		if sprite_tex != null:
+			agent.identity.sprite_texture = sprite_tex
 
 	agent.global_position = Vector2(
-		data.get("position_x", agent.global_position.x),
-		data.get("position_y", agent.global_position.y)
+		float(data.get("position_x", agent.global_position.x)),
+		float(data.get("position_y", agent.global_position.y))
 	)
 
+	agent.move_speed = float(data.get("move_speed", agent.move_speed))
+	agent.start_age = float(data.get("start_age", agent.start_age))
 	agent.chemical_profile.from_dict(data.get("chemicals", {}))
+	agent.chemical_profile.rates_from_dict(data.get("chemical_rates", {}))
+	if agent.brain != null:
+		agent.brain.from_dict(data.get("brain_weights", {}))
 	agent._age_stage = int(data.get("age_stage", int(agent._age_stage))) as BaseAgent.AgeStage
-	agent._age_timer = data.get("age_timer", agent._age_timer)
+	agent._age_timer = float(data.get("age_timer", agent._age_timer))
 	agent.chemical_profile.set_libido_active(
 		agent._age_stage == BaseAgent.AgeStage.ADULT
 	)

@@ -135,7 +135,7 @@ Ninguno pendiente.
      `BaseAgent.is_runtime_spawned`; los presets se emparejan por nombre y las criaturas
      de runtime se eliminan antes de reconstruir.
    - Formato con `format_version` (v1); los saves sin versión usan el camino legacy.
-   - Quedan limitaciones no críticas (serialización incompleta, saves legacy, nombres
+   - Quedan limitaciones no críticas (estado del mundo, saves legacy, nombres
      duplicados). Ver [Guardado y carga §6](08-guardado-y-carga.md#6-limitaciones-conocidas).
 
 ### Altos
@@ -144,9 +144,9 @@ Ninguno pendiente.
    `SpawnPanel` usa por defecto (100,100)–(1180,620), mientras que el `Boundary` cubre
    (−600,−350)–(680,370). Muchas criaturas nacen fuera de las paredes
    (`ui/spawn_panel.gd:8-9`).
-3. **El guardado no conserva el aprendizaje ni la configuración.**
-   No se serializan `BrainWeights`, tasas químicas, `move_speed`, `start_age` ni el
-   multiplicador de cortejo.
+3. ~~**El guardado no conserva el aprendizaje ni la configuración.**~~ **Resuelto
+   (2026-12-10).** Se persisten `BrainWeights`, tasas químicas, `move_speed`,
+   `start_age`, `body_scale_range`, el multiplicador de cortejo y `sprite_path`.
 
 ### Medios
 
@@ -227,7 +227,8 @@ Ninguno pendiente.
   se crean crías. `main_world.gd` imprime “listo para genética”; falta herencia de
   identidad, químicos, cerebro y retrato.
 - **Limpieza:** eliminar código muerto (ver §6.9) y el `.tmp`.
-- **Persistencia completa:** cerebro, tasas y flags de estado.
+- **Persistencia del mundo:** objetos (reservas), estado de la máquina de estados y
+  flags como `_libido_active` / `_is_isolated`.
 - **Muerte/vejez:** no existen; podrían añadirse etapas y causas.
 - **Rendimiento de retratos:** renderizado bajo demanda.
 - **Tests:** no hay ninguno; los sistemas con lógica pura (`BrainWeights`,
@@ -246,7 +247,7 @@ Al no haber tests, la verificación es manual:
 3. Seleccionar una criatura (clic o F2) e inspeccionar químicos/relaciones.
 4. Forzar estados desde `DebugPanel` (F1): subir líbido y afinidad para probar cortejo y
    apareamiento.
-5. Probar guardado/carga desde `PauseMenu` (Esc): crear una criatura, guardar, cargar y
-   comprobar que no hay duplicados y que Kri/Noe conservan sprite y retrato. Las
-   criaturas de runtime pierden cerebro y velocidad (ver §6.3).
+5. Probar guardado/carga desde `PauseMenu` (Esc): crear una criatura, modificar su
+   cerebro/tasas/escala desde F1, guardar, cargar y comprobar que no hay duplicados y que
+   se conservan sprite, escala, cerebro, tasas y `move_speed`.
 6. Revisar el historial de eventos (esquina inferior izquierda) para seguir el flujo.

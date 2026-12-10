@@ -135,6 +135,8 @@ API:
 - `get_best_action(profile)` → acción con mayor score.
 - `adjust(action, chemical, delta_reward)` → suma `delta_reward × LEARNING_RATE` (0,08) y
   recorta a [−1, 1].
+- `to_dict()` / `from_dict(data)` → serialización para el guardado; `from_dict`
+  superpone los pesos guardados sobre los defaults.
 
 Ejemplo de score con hambre 80, fatiga 10, soledad 0, dolor 0:
 

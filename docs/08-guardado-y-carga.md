@@ -54,12 +54,28 @@ Metadatos que devuelve `list_slots()` por slot:
       "gender": 0,
       "species": "Human",
       "body_scale": 0.8,
+      "body_scale_range": 1.0,
       "age_to_adult": 60.0,
+      "identity_start_age": 60.0,
+      "courtship_pursue_speed_multiplier": 1.6,
+      "sprite_path": "res://_sprites/kri.png",
       "position_x": 0.0,
       "position_y": -72.0,
+      "move_speed": 50.0,
+      "start_age": 60.0,
       "chemicals": {
         "hunger": 12.3, "fatigue": 4.1, "loneliness": 30.0,
         "pain": 0.0, "libido": 55.2
+      },
+      "chemical_rates": {
+        "hunger_rate": 1.0, "fatigue_rate": 0.8, "pain_rate": -0.3,
+        "libido_rate": 0.4, "loneliness_isolated_rate": 0.9,
+        "loneliness_accompanied_rate": -1.2
+      },
+      "brain_weights": {
+        "eat":   { "hunger": 0.72, "fatigue": 0.0, "loneliness": 0.0, "pain": 0.0 },
+        "sleep": { "hunger": 0.0, "fatigue": 0.6, "loneliness": 0.0, "pain": 0.1 },
+        "wander":{ "hunger": 0.0, "fatigue": -0.1, "loneliness": 0.3, "pain": 0.0 }
       },
       "age_stage": 1,
       "age_timer": 72.4,
@@ -91,9 +107,13 @@ de la escena (Kri/Noe) y `true` para los creados desde `SpawnPanel`.
 
 **Se guarda por agente:**
 
-- nombre, género, especie, `body_scale`, `age_to_adult`;
+- nombre, género, especie, `body_scale`, `body_scale_range`, `age_to_adult`;
+- `identity.start_age`, `courtship_pursue_speed_multiplier` y `sprite_path`
+  (`resource_path` de la textura);
+- `move_speed` y `start_age` del `BaseAgent`;
 - posición global;
-- los cinco químicos;
+- los cinco químicos y sus tasas (`chemical_rates`);
+- los pesos de `BrainWeights` (`brain_weights`);
 - etapa de edad y `age_timer`;
 - memoria social (nombre, afinidad, relación y `met_at_unix`);
 - retrato (variante, color, offset y visibilidad por capa);
@@ -101,9 +121,7 @@ de la escena (Kri/Noe) y `true` para los creados desde `SpawnPanel`.
 
 **No se guarda:**
 
-- los pesos de `BrainWeights` (el aprendizaje se pierde);
-- las tasas químicas (`hunger_rate`, `fatigue_rate`, etc.);
-- `move_speed`, `start_age`, `courtship_pursue_speed_multiplier`, `sprite_texture`;
+- texturas sin `resource_path` (generadas o embebidas): el sprite no se puede recargar;
 - el estado de los objetos (reservas), el estado de la máquina de estados del agente,
   pareja/cortejo activos (solo se reconstruye `PARTNER` vía memoria);
 - los flags `_libido_active` / `_is_isolated` (la líbido se recalcula desde la etapa);
@@ -146,6 +164,14 @@ load_game(slot_id)
   funcionando.
 - Los `float` del JSON se convierten explícitamente a `int`/enum al deserializar
   (`gender`, `age_stage`, `relationship`, `variant_index`, `agent_count`).
+- Cerebro y tasas se deserializan **mutando los recursos en sitio**
+  (`agent.brain`, `agent.chemical_profile`): `ActionSelector` y `ChemicalMonitor`
+  guardan sus referencias desde `_ready`.
+- `BrainWeights.from_dict()` **superpone** los pesos guardados sobre los defaults: las
+  celdas ausentes conservan su valor inicial (compatible con acciones o químicos nuevos).
+- `BaseAgent.apply_identity_visuals()` reaplica sprite y escala corporal **solo en
+  agentes instanciados por `_instantiate_agent()`**. Los preset de escena ya tienen la
+  escala aplicada y repetirla duplicaría los radios de sensor/selección.
 
 ### 5.1 Reconciliación de relaciones
 
@@ -169,24 +195,23 @@ agentes.
 
 ## 6. Limitaciones conocidas
 
-Los antiguos fallos críticos (ruta `agents/base_agent.tscn` inexistente, `is_spawned`
-siempre `true`, duplicados al cargar) se corrigieron el **2026-12-10**. Quedan estas
-limitaciones:
+Los fallos críticos de carga (ruta `agents/base_agent.tscn` inexistente, `is_spawned`
+siempre `true`, duplicados) se corrigieron el **2026-12-10**, y la persistencia de
+cerebro/tasas/velocidad/sprite se completó el mismo día. Quedan estas limitaciones:
 
-1. **Serialización incompleta.** No se guardan `brain.weights`, tasas químicas,
-   `move_speed`, `start_age` ni la ruta/identidad del sprite. Las criaturas recreadas
-   desde la plantilla (todas las de runtime y cualquier preset que se instancie por
-   faltar en escena) pierden cerebro y velocidad; Kri/Noe conservan sprite, cerebro y
-   retrato mientras sigan siendo los agentes de escena.
-2. **Saves legacy (sin `format_version`).** Se eliminan todas las criaturas actuales y
-   se recrean desde la plantilla, así que Kri/Noe también pierden sprite y cerebro en
-   esa carga. Los fallos solo se corrigen en saves nuevos.
-3. **Emparejamiento por nombre.** Si dos criaturas comparten nombre, la reconciliación
-   de relaciones y la restauración de presets es ambigua (limitación preexistente).
-4. **Estados y mundo no persistidos.** La máquina de estados, objetos (reservas),
+1. **Estados y mundo no persistidos.** La máquina de estados, objetos (reservas),
    cortejo/pareja activos y criaturas eliminadas no se guardan. Al cargar, el estado
    transitorio se reinicia (`WANDERING`) y las relaciones se reconstruyen desde la
    memoria social.
+2. **Saves legacy (sin `format_version`).** Se eliminan todas las criaturas actuales y
+   se recrean desde la plantilla; como esos saves no contienen `brain_weights`,
+   `chemical_rates` ni `sprite_path`, los agentes usan los defaults (Kri/Noe pierden
+   sprite y cerebro en esa carga). Los saves nuevos sí los conservan.
+3. **Emparejamiento por nombre.** Si dos criaturas comparten nombre, la reconciliación
+   de relaciones y la restauración de presets es ambigua (limitación preexistente).
+4. **Texturas sin `resource_path`.** Un sprite generado o embebido no tiene ruta de
+   recurso y no se puede recargar; se guarda `sprite_path = ""` y queda el de la
+   plantilla.
 5. **`load_game` mezcla `await` con retorno `bool`.** El llamador
    (`PauseMenu._on_load_pressed`) debe usar `await`; cualquier otro llamador también.
 

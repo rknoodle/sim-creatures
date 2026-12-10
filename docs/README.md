@@ -41,7 +41,8 @@ aprenden asociaciones simples, se socializan, cortejan, forman parejas y se repr
   `Desconocido → Conocido → Amigo → Pareja`; cortejo entre amigos del sexo opuesto,
   vínculo monógamo y apareamiento con posibilidad de concepción.
 - **Persistencia:** `SaveManager` guarda en JSON (`user://saves/`) con múltiples slots,
-  incluyendo químicos, identidad, memoria social y retratos.
+  incluyendo químicos y tasas, identidad y sprite, `BrainWeights`, `move_speed`, memoria
+  social y retratos.
 - **Presentación:** retratos compuestos por capas PNG (10 capas) renderizados en un
   `SubViewport` de 512×512; todos los paneles de UI se construyen por código.
 

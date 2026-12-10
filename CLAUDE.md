@@ -54,8 +54,10 @@ está en `docs/README.md`. No repitas esa información.
   variante. Cambia campos de forma compatible (defaults). La carga funciona (formato v1,
   2026-12-10): usa `res://base_agent_template.tscn`, `BaseAgent.is_runtime_spawned`
   distingue preset de runtime, los presets se emparejan por nombre y los saves sin
-  `format_version` van por el camino legacy. No serializa aún `BrainWeights`, tasas,
-  `move_speed`, `start_age` ni sprite: las criaturas recreadas los pierden.
+  `format_version` van por el camino legacy. Persiste `BrainWeights` (superpuesto sobre
+  defaults), tasas químicas, `move_speed`, `start_age`, identidad configurable y
+  `sprite_path` (solo texturas con `resource_path`). No persiste el estado del mundo
+  (objetos, máquina de estados, flags).
 - **Jolt** es física 3D en un juego 2D: residual, no afecta. Igual D3D12.
 - `BaseAgent._validate_setup()` exige todos los nodos hijos: al añadir/quitar componentes
   actualiza `base_agent_template.tscn`, instancias y asserts.

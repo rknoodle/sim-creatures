@@ -76,6 +76,7 @@ COURTING_ACTIVE, MATING, SOCIALIZING }`; `AgeStage { JUVENILE, ADULT }`.
 | `_check_survival_interruption()` / `_cancel_social_state()` | Interrupción por hambre/cansancio. |
 | `_return_to_wander()` | Vuelve a `WANDERING` y arranca el deambular. |
 | `reset_runtime_state()` | Limpia objetivos, memoria social, romance y acompañamiento tras cargar; reinicia el wander. |
+| `apply_identity_visuals()` | Reaplica sprite y escala corporal en agentes recién instanciados. |
 | `_validate_setup()` | Asserts de configuración. |
 
 ### 2.2 `SocialMemory` — `agents/social_memory.gd`
@@ -241,7 +242,8 @@ Se autodestruye al cumplir `lifetime`; soporta modos emoji, textura y punto de c
 **Constantes:** `MIN_VALUE = 0`, `MAX_VALUE = 100`.
 
 **Métodos:** `tick(delta)`, `set_libido_active(active)`, `set_isolated(isolated)`,
-`get_level(name)`, `set_level(name, value)`, `to_dict()`, `from_dict(data)`.
+`get_level(name)`, `set_level(name, value)`, `to_dict()`, `from_dict(data)`,
+`rates_to_dict()`, `rates_from_dict(data)`.
 
 ### 4.2 `BrainWeights` — `resources/brain_weights.gd`
 
@@ -251,7 +253,8 @@ Se autodestruye al cumplir `lifetime`; soporta modos emoji, textura y punto de c
 [Decisión y aprendizaje](03-decision-y-aprendizaje.md#4-brainweights)).
 **Constantes:** `WEIGHT_MIN = -1`, `WEIGHT_MAX = 1`, `LEARNING_RATE = 0.08`.
 **Métodos:** `get_weight(action, chemical)`, `adjust(action, chemical, delta_reward)`,
-`score_action(action, profile)`, `get_best_action(profile)`.
+`score_action(action, profile)`, `get_best_action(profile)`, `to_dict()`,
+`from_dict(data)` (superpone los pesos guardados sobre los defaults).
 
 ### 4.3 `ActionSelector` — `resources/action_selector.gd`
 
@@ -464,10 +467,10 @@ imágenes de `assets/portrait/`.
 |---|---:|---|
 | `ui/debug_panel.gd` | 787 | `DebugPanel` |
 | `ui/creature_inspector.gd` | 631 | `CreatureInspector` |
-| `agents/base_agent.gd` | 617 | `BaseAgent` |
+| `agents/base_agent.gd` | 629 | `BaseAgent` |
 | `ui/portrait/portrait_editor.gd` | 471 | `PortraitEditor` |
 | `ui/spawn_panel.gd` | 441 | `SpawnPanel` |
-| `autoloads/save_manager.gd` | 428 | — |
+| `autoloads/save_manager.gd` | 471 | — |
 | `agents/romance_controller.gd` | 326 | `RomanceController` |
 | `ui/pause_menu.gd` | 261 | `PauseMenu` |
 | `ui/creature_list_panel.gd` | 228 | `CreatureListPanel` |
@@ -482,8 +485,8 @@ imágenes de `assets/portrait/`.
 | `resources/portrait_data.gd` | 107 | `PortraitData` |
 | `agents/social_sensor.gd` | 94 | `SocialSensor` |
 | `objects/smart_object.gd` | 89 | `SmartObject` |
-| `resources/chemical_profile.gd` | 87 | `ChemicalProfile` |
-| `resources/brain_weights.gd` | 78 | `BrainWeights` |
+| `resources/chemical_profile.gd` | 112 | `ChemicalProfile` |
+| `resources/brain_weights.gd` | 107 | `BrainWeights` |
 | `agents/selection_component.gd` | 72 | `SelectionComponent` |
 | `agents/particle_emitter.gd` | 71 | `ParticleEmitter` |
 | `agents/decision_maker.gd` | 69 | `DecisionMaker` |

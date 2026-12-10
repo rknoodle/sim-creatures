@@ -450,6 +450,18 @@ func _apply_body_scale() -> void:
 	if _selection != null:
 		_selection.indicator_radius *= identity.body_scale
 
+
+## Reaplica sprite y escala corporal tras deserializar la identidad.
+## Solo para agentes recién instanciados: en los preset de escena la escala ya
+## está aplicada y volver a aplicarla duplicaría los radios de sensor/selección.
+func apply_identity_visuals() -> void:
+	if identity == null:
+		return
+	if identity.sprite_texture != null:
+		_sprite.texture = identity.sprite_texture
+	if not is_equal_approx(identity.body_scale, 1.0):
+		_apply_body_scale()
+
 func _check_survival_interruption() -> void:
 	if _state == AgentState.INTERACTING:
 		return  # Nunca interrumpir una interacción ya iniciada con un objeto

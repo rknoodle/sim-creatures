@@ -76,3 +76,32 @@ func get_best_action(profile: ChemicalProfile) -> StringName:
 			best_score = s
 			best_action = action
 	return best_action
+
+
+## Serializa los pesos a un Dictionary compatible con JSON (claves String).
+func to_dict() -> Dictionary:
+	var result: Dictionary = {}
+	for action: StringName in weights:
+		var chemicals: Dictionary = {}
+		for chemical: StringName in weights[action]:
+			chemicals[String(chemical)] = float(weights[action][chemical])
+		result[String(action)] = chemicals
+	return result
+
+
+## Restaura los pesos guardados sobre los defaults (superposición).
+## Las celdas ausentes en `data` conservan su valor por defecto, de modo que
+## acciones o químicos nuevos añadidos al código siguen teniendo pesos iniciales.
+func from_dict(data: Dictionary) -> void:
+	for action_key: String in data:
+		var action := StringName(action_key)
+		if not weights.has(action):
+			continue
+		var chemicals: Dictionary = data[action_key]
+		for chemical_key: String in chemicals:
+			var chemical := StringName(chemical_key)
+			if not weights[action].has(chemical):
+				continue
+			weights[action][chemical] = clampf(
+				float(chemicals[chemical_key]), WEIGHT_MIN, WEIGHT_MAX
+			)
