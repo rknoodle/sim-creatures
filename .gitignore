@@ -27,5 +27,7 @@ mono_crash.*.json
 !/assets/portrait/**/.gitkeep
 
 # Documentación y pruebas con Claude
-/PROJECT_AUDIT.md
 /CLAUDE.md
+
+# Progreso local (no versionado)
+/docs/progreso.md
