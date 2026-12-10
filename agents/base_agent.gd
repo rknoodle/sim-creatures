@@ -316,6 +316,9 @@ func _agent_ref() -> BaseAgent:
 
 
 func _connect_signals() -> void:
+	EventBus.creature_selected.connect(_on_creature_selected)
+	EventBus.creature_deselected.connect(_on_creature_deselected)
+
 	_wander.new_destination_set.connect(func(_t: Vector2) -> void: pass)
 	_selector.action_chosen.connect(_on_action_chosen)
 	_selector.no_action_available.connect(_on_no_action_available)
@@ -382,6 +385,10 @@ func _validate_setup() -> void:
 	
 func _on_creature_selected(creature: BaseAgent) -> void:            # [M3.6]
 	_selection.set_selected(creature == self)
+
+
+func _on_creature_deselected() -> void:
+	_selection.set_selected(false)
 
 # — Métodos nuevos:
 

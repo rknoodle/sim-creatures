@@ -160,9 +160,9 @@ Panel reutilizable (520 px de ancho) usado en `SpawnPanel` y `DebugPanel`. Recib
 Distribución:
 
 - **Columna izquierda**
-  - Preview de 180×180 que muestra la textura del `SubViewport` 512×512.
-  - Instrucción: arrastrar la preview mueve la **capa activa**; el movimiento se escala por
-    `512 / 180`.
+  - Vista previa de 180×180 que muestra la textura del `SubViewport` 512×512.
+  - Instrucción: arrastrar la vista previa mueve la **capa activa**; el movimiento se
+    escala por `512 / 180`.
   - Botón “↺ Centrar capa activa”.
   - “🎲 Aleatorio”: elige una variante aleatoria por capa, color aleatorio y offset 0.
   - “🗑 Limpiar todo”: quita texturas y colores, deja todo visible.

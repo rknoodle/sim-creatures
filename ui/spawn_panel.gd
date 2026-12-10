@@ -1,12 +1,12 @@
 # spawn_panel.gd
 # Panel flotante y arrastrable para crear nuevas criaturas.
-# Se abre desde un botón en el HUD.
+# Se abre desde el botón «＋ Criatura» del historial.
 class_name SpawnPanel
 extends PanelContainer
 
 @export var agent_scene: PackedScene
-@export var spawn_area_min: Vector2 = Vector2(100.0, 100.0)
-@export var spawn_area_max: Vector2 = Vector2(1180.0, 620.0)
+@export var spawn_area_min: Vector2 = Vector2(-560.0, -310.0)
+@export var spawn_area_max: Vector2 = Vector2(640.0, 330.0)
 
 var _name_input: LineEdit
 var _gender_option: OptionButton
@@ -27,14 +27,18 @@ var _texture_path_label: Label
 var _preview_sprite: TextureRect
 var _selected_texture: Texture2D = null
 
+var _portrait_editor: PortraitEditor = null
+
 # Drag
 var _dragging: bool = false
 var _drag_offset: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
+	add_to_group("spawn_panel")
 	_build_ui()
 	_randomize_fields()
+	position = Vector2(350.0, 16.0)
 	hide()
 
 
@@ -57,75 +61,44 @@ func _gui_input(event: InputEvent) -> void:
 func _build_ui() -> void:
 	custom_minimum_size = Vector2(240.0, 0.0)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-
-	var style := StyleBoxFlat.new()
-	style.bg_color                   = Color(0.08, 0.08, 0.11, 0.95)
-	style.corner_radius_top_left     = 8
-	style.corner_radius_top_right    = 8
-	style.corner_radius_bottom_left  = 8
-	style.corner_radius_bottom_right = 8
-	style.border_width_left   = 1
-	style.border_width_right  = 1
-	style.border_width_top    = 1
-	style.border_width_bottom = 1
-	style.border_color = Color(0.32, 0.32, 0.40, 0.85)
-	add_theme_stylebox_override("panel", style)
+	UiStyle.apply_panel(self)
 
 	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left",   12)
-	margin.add_theme_constant_override("margin_right",  12)
-	margin.add_theme_constant_override("margin_top",    10)
-	margin.add_theme_constant_override("margin_bottom", 14)
+	UiStyle.apply_margins(margin)
 	add_child(margin)
 
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 7)
+	root.add_theme_constant_override("separation", UiStyle.SEPARATION)
 	margin.add_child(root)
 
 	root.add_child(_build_title_row())
-	root.add_child(_build_separator())
+	root.add_child(UiStyle.separator())
 	root.add_child(_build_sprite_section())
-	root.add_child(_build_separator())
+	root.add_child(UiStyle.separator())
 	root.add_child(_build_identity_section())
-	root.add_child(_build_separator())
+	root.add_child(UiStyle.separator())
 	root.add_child(_build_chemicals_section())
-	root.add_child(_build_separator())
+	root.add_child(UiStyle.separator())
 	root.add_child(_build_spawn_button())
-	
-	var portrait_section := _build_portrait_section()
-	root.add_child(portrait_section)
+	root.add_child(_build_portrait_section())
 
-	_status_label = Label.new()
-	_status_label.text = ""
-	_status_label.add_theme_font_size_override("font_size", 10)
+	_status_label = UiStyle.body_label("", UiStyle.FONT_SMALL, UiStyle.TEXT_MUTED)
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(_status_label)
 
 
 func _build_title_row() -> HBoxContainer:
-	var hbox := HBoxContainer.new()
-
-	var title := Label.new()
-	title.text = "NUEVA CRIATURA"
-	title.add_theme_font_size_override("font_size", 12)
-	title.add_theme_color_override("font_color", Color(0.85, 0.85, 0.92))
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hbox.add_child(title)
-
-	var close_btn := Button.new()
-	close_btn.text = "✕"
-	close_btn.flat = true
-	close_btn.add_theme_color_override("font_color", Color(0.60, 0.60, 0.65))
+	var hbox := UiStyle.header("NUEVA CRIATURA")
+	var close_btn := UiStyle.close_button()
 	close_btn.pressed.connect(func() -> void: hide())
 	hbox.add_child(close_btn)
-
 	return hbox
 
 
 func _build_sprite_section() -> VBoxContainer:
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 4)
-	vbox.add_child(_make_section_label("APARIENCIA"))
+	vbox.add_child(UiStyle.section_label("APARIENCIA"))
 
 	# Preview de textura
 	_preview_sprite = TextureRect.new()
@@ -134,13 +107,7 @@ func _build_sprite_section() -> VBoxContainer:
 	_preview_sprite.expand_mode  = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
 
 	var preview_bg := PanelContainer.new()
-	var preview_style := StyleBoxFlat.new()
-	preview_style.bg_color = Color(0.12, 0.12, 0.15)
-	preview_style.corner_radius_top_left     = 4
-	preview_style.corner_radius_top_right    = 4
-	preview_style.corner_radius_bottom_left  = 4
-	preview_style.corner_radius_bottom_right = 4
-	preview_bg.add_theme_stylebox_override("panel", preview_style)
+	preview_bg.add_theme_stylebox_override("panel", UiStyle.row_style())
 	preview_bg.add_child(_preview_sprite)
 
 	var sprite_row := HBoxContainer.new()
@@ -151,22 +118,17 @@ func _build_sprite_section() -> VBoxContainer:
 	sprite_controls.add_theme_constant_override("separation", 4)
 	sprite_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
-	_texture_path_label = Label.new()
-	_texture_path_label.text = "Sin textura"
-	_texture_path_label.add_theme_font_size_override("font_size", 10)
-	_texture_path_label.add_theme_color_override("font_color", Color(0.55, 0.55, 0.60))
+	_texture_path_label = UiStyle.body_label(
+		"Sin textura", UiStyle.FONT_SMALL, UiStyle.TEXT_MUTED
+	)
 	_texture_path_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sprite_controls.add_child(_texture_path_label)
 
-	var load_btn := Button.new()
-	load_btn.text = "Cargar imagen..."
-	load_btn.custom_minimum_size = Vector2(0.0, 26.0)
+	var load_btn := UiStyle.button("Cargar imagen...")
 	load_btn.pressed.connect(_on_load_texture_pressed)
 	sprite_controls.add_child(load_btn)
 
-	var clear_btn := Button.new()
-	clear_btn.text = "Quitar textura"
-	clear_btn.custom_minimum_size = Vector2(0.0, 26.0)
+	var clear_btn := UiStyle.button("Quitar textura")
 	clear_btn.pressed.connect(_on_clear_texture_pressed)
 	sprite_controls.add_child(clear_btn)
 
@@ -179,7 +141,7 @@ func _build_sprite_section() -> VBoxContainer:
 func _build_identity_section() -> VBoxContainer:
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 5)
-	vbox.add_child(_make_section_label("IDENTIDAD"))
+	vbox.add_child(UiStyle.section_label("IDENTIDAD"))
 
 	# Nombre
 	var name_row := HBoxContainer.new()
@@ -188,10 +150,7 @@ func _build_identity_section() -> VBoxContainer:
 	_name_input.placeholder_text = "Nombre..."
 	_name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_row.add_child(_name_input)
-	var rnd_btn := Button.new()
-	rnd_btn.text = "🎲"
-	rnd_btn.custom_minimum_size = Vector2(28.0, 0.0)
-	rnd_btn.tooltip_text = "Nombre aleatorio"
+	var rnd_btn := UiStyle.icon_button("🎲", "Nombre aleatorio")
 	rnd_btn.pressed.connect(_randomize_name)
 	name_row.add_child(rnd_btn)
 	vbox.add_child(_labeled_row("Nombre", name_row))
@@ -216,10 +175,8 @@ func _build_identity_section() -> VBoxContainer:
 	_scale_slider.step      = 0.05
 	_scale_slider.value     = 1.0
 	_scale_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scale_label = Label.new()
-	_scale_label.text = "1.00"
+	_scale_label = UiStyle.body_label("1.00", UiStyle.FONT_SMALL)
 	_scale_label.custom_minimum_size = Vector2(34.0, 0.0)
-	_scale_label.add_theme_font_size_override("font_size", 11)
 	_scale_slider.value_changed.connect(
 		func(v: float) -> void: _scale_label.text = "%.2f" % v
 	)
@@ -230,7 +187,7 @@ func _build_identity_section() -> VBoxContainer:
 	# Adulto
 	_start_adult_check = CheckBox.new()
 	_start_adult_check.text = "Iniciar como adulto"
-	_start_adult_check.add_theme_font_size_override("font_size", 11)
+	_start_adult_check.add_theme_font_size_override("font_size", UiStyle.FONT_SMALL)
 	vbox.add_child(_start_adult_check)
 
 	return vbox
@@ -239,7 +196,7 @@ func _build_identity_section() -> VBoxContainer:
 func _build_chemicals_section() -> VBoxContainer:
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 5)
-	vbox.add_child(_make_section_label("QUÍMICOS INICIALES"))
+	vbox.add_child(UiStyle.section_label("QUÍMICOS INICIALES"))
 
 	var chemicals: Array[Dictionary] = [
 		{"label": "Hambre",    "ref": "_hunger_slider"},
@@ -255,10 +212,8 @@ func _build_chemicals_section() -> VBoxContainer:
 		slider.step      = 1.0
 		slider.value     = 0.0
 
-		var val_lbl := Label.new()
-		val_lbl.text = "0"
+		var val_lbl := UiStyle.body_label("0", UiStyle.FONT_SMALL)
 		val_lbl.custom_minimum_size = Vector2(28.0, 0.0)
-		val_lbl.add_theme_font_size_override("font_size", 11)
 		val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		slider.value_changed.connect(
 			func(v: float) -> void: val_lbl.text = "%d" % int(v)
@@ -282,9 +237,7 @@ func _build_chemicals_section() -> VBoxContainer:
 
 
 func _build_spawn_button() -> Button:
-	var btn := Button.new()
-	btn.text = "＋ Crear criatura"
-	btn.custom_minimum_size = Vector2(0.0, 36.0)
+	var btn := UiStyle.primary_button("＋ Crear criatura")
 	btn.pressed.connect(_on_spawn_pressed)
 	return btn
 
@@ -294,25 +247,9 @@ func _build_spawn_button() -> Button:
 func _labeled_row(label_text: String, control: Control) -> VBoxContainer:
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 2)
-	vbox.add_child(_make_section_label(label_text))
+	vbox.add_child(UiStyle.section_label(label_text))
 	vbox.add_child(control)
 	return vbox
-
-
-func _make_section_label(text: String) -> Label:
-	var lbl := Label.new()
-	lbl.text = text
-	lbl.add_theme_font_size_override("font_size", 9)
-	lbl.add_theme_color_override("font_color", Color(0.48, 0.48, 0.56))
-	return lbl
-
-
-func _build_separator() -> HSeparator:
-	var sep := HSeparator.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.26, 0.26, 0.30, 0.55)
-	sep.add_theme_stylebox_override("separator", style)
-	return sep
 
 
 # ─── Lógica ───────────────────────────────────────────────────────────────────
@@ -321,6 +258,18 @@ func _randomize_fields() -> void:
 	_randomize_name()
 	_gender_option.selected = randi() % 2
 	_scale_slider.value = snappedf(randf_range(0.85, 1.15), 0.05)
+
+
+func _reset_form() -> void:
+	_randomize_fields()
+	_species_input.text = "Human"
+	_start_adult_check.button_pressed = false
+	for slider: HSlider in [
+		_hunger_slider, _fatigue_slider, _pain_slider, _loneliness_slider
+	]:
+		slider.value = 0.0
+	_on_clear_texture_pressed()
+	_portrait_editor.load_portrait(PortraitData.new())
 
 
 func _randomize_name() -> void:
@@ -358,7 +307,9 @@ func _on_clear_texture_pressed() -> void:
 
 func _on_spawn_pressed() -> void:
 	if agent_scene == null:
-		_show_status("Asigna 'Agent Scene' (base_agent.tscn) en el Inspector.", false)
+		_show_status(
+			"Asigna 'Agent Scene' (base_agent_template.tscn) en el Inspector.", false
+		)
 		return
 
 	var new_agent: BaseAgent = agent_scene.instantiate() as BaseAgent
@@ -402,30 +353,21 @@ func _on_spawn_pressed() -> void:
 	new_agent.chemical_profile.set_level(&"pain",      _pain_slider.value)
 	new_agent.chemical_profile.set_level(&"loneliness", _loneliness_slider.value)
 
-	_show_status("✓ %s creado" % id.creature_name, true)
+	_show_status("%s creado" % id.creature_name, true)
 	EventLog.push("Nueva criatura: %s" % id.display())
-	_randomize_fields()
+	_reset_form()
 
 
 func _show_status(text: String, success: bool) -> void:
-	_status_label.text = text
-	_status_label.add_theme_color_override("font_color",
-		Color(0.55, 0.80, 0.55) if success else Color(0.85, 0.45, 0.45)
-	)
-
-var _portrait_editor: PortraitEditor = null
+	UiStyle.show_status(_status_label, text, success)
 
 
 func _build_portrait_section() -> VBoxContainer:
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 5)
 
-	var toggle_btn := Button.new()
-	toggle_btn.text = "▸ 🎨 Retrato"
-	toggle_btn.flat = true
-	toggle_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	toggle_btn.add_theme_font_size_override("font_size", 11)
-	toggle_btn.add_theme_color_override("font_color", Color(0.75, 0.65, 0.90))
+	var toggle_btn := UiStyle.toggle_button("▸ 🎨 Retrato", UiStyle.TEXT_MUTED)
+	toggle_btn.tooltip_text = "Mostrar u ocultar el editor de retrato"
 	vbox.add_child(toggle_btn)
 
 	_portrait_editor = PortraitEditor.new()

@@ -75,8 +75,8 @@ World (Node2D, main_world.gd)                     ← grupo "world"
     ├── EventLogAnchor (MarginContainer, event_log_anchor.gd)
     │   └── EventLogPanel (PanelContainer, event_log_panel.gd)
     ├── HUD (CanvasLayer, layer 5)
-    │   ├── ZoomIndicator (Label)
-    │   └── SpawnAnchor → SpawnPanel (instancia oculta; ver nota)
+    │   └── ZoomIndicator (Label)
+    ├── SpawnPanel (PanelContainer, instancia única oculta)
     └── PauseMenu (CanvasLayer, pause_menu.gd, layer 100)
 ```
 
@@ -233,7 +233,8 @@ Detalle completo en [Sistema social](04-sistema-social.md).
 - Componentes pequeños y con una responsabilidad clara; fácil aislar y probar.
 - Resources editables en el Inspector sin tocar código.
 - Señales y grupos mantienen bajo el acoplamiento.
-- La UI por código evita escenas frágiles y permite generarla desde cero.
+- La UI por código evita escenas frágiles y permite generarla desde cero; `UiStyle`
+  centraliza los tokens visuales sin introducir un `Theme`.
 
 **Compromisos / riesgos**
 

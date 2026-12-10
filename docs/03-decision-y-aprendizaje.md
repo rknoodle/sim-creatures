@@ -18,7 +18,7 @@ Este documento cubre el ciclo **químicos → decisión → acción → refuerzo
 | Hambre | `hunger` | `hunger_rate = 1.0` /s | Siempre sube. |
 | Cansancio | `fatigue` | `fatigue_rate = 0.8` /s | Siempre sube. |
 | Dolor | `pain` | `pain_rate = -0.3` /s | **Baja** con el tiempo (se cura solo). |
-| Líbido | `libido` | `libido_rate = 0.4` /s | Solo sube si `_libido_active` (adulto). |
+| Libido | `libido` | `libido_rate = 0.4` /s | Solo sube si `_libido_active` (adulto). |
 | Soledad | `loneliness` | `0.9` o `-1.2` /s | Depende de `_is_isolated`. |
 
 La soledad usa `loneliness_isolated_rate` (0.9) cuando no hay compañía y

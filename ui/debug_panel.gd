@@ -12,7 +12,7 @@ const CHEMICAL_LABELS: Dictionary = {
 	&"fatigue":    "Cansancio",
 	&"loneliness": "Soledad",
 	&"pain":       "Dolor",
-	&"libido":     "Líbido",
+	&"libido":     "Libido",
 }
 const ACTIONS: Array[StringName] = [&"eat", &"sleep", &"wander"]
 const ACTION_LABELS: Dictionary = {
@@ -55,7 +55,7 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var key := event as InputEventKey
-		if key.pressed and key.keycode == KEY_F1:
+		if key.pressed and not key.echo and key.keycode == KEY_F1:
 			visible = not visible
 
 
@@ -87,25 +87,10 @@ func _gui_input(event: InputEvent) -> void:
 func _build_ui() -> void:
 	custom_minimum_size = Vector2(300.0, 0.0)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-
-	var style := StyleBoxFlat.new()
-	style.bg_color                   = Color(0.07, 0.10, 0.07, 0.96)
-	style.corner_radius_top_left     = 8
-	style.corner_radius_top_right    = 8
-	style.corner_radius_bottom_left  = 8
-	style.corner_radius_bottom_right = 8
-	style.border_width_left   = 1
-	style.border_width_right  = 1
-	style.border_width_top    = 1
-	style.border_width_bottom = 1
-	style.border_color = Color(0.20, 0.45, 0.20, 0.80)
-	add_theme_stylebox_override("panel", style)
+	UiStyle.apply_panel(self, UiStyle.BG_PANEL_DEBUG, Color(0.20, 0.45, 0.20, 0.80))
 
 	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left",   12)
-	margin.add_theme_constant_override("margin_right",  12)
-	margin.add_theme_constant_override("margin_top",    10)
-	margin.add_theme_constant_override("margin_bottom", 14)
+	UiStyle.apply_margins(margin)
 	add_child(margin)
 
 	var scroll := ScrollContainer.new()
@@ -114,33 +99,23 @@ func _build_ui() -> void:
 	margin.add_child(scroll)
 
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 6)
+	root.add_theme_constant_override("separation", UiStyle.SEPARATION)
 	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(root)
 
 	# Header
-	var header := HBoxContainer.new()
-	var title := Label.new()
-	title.text = "🛠 DEBUG"
-	title.add_theme_font_size_override("font_size", 13)
-	title.add_theme_color_override("font_color", Color(0.45, 0.90, 0.45))
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(title)
-	var close_btn := Button.new()
-	close_btn.text = "✕"
-	close_btn.flat = true
-	close_btn.add_theme_color_override("font_color", Color(0.60, 0.60, 0.65))
+	var header := UiStyle.header("🛠 DEBUG", UiStyle.DEBUG_ACCENT)
+	var close_btn := UiStyle.close_button()
 	close_btn.pressed.connect(func() -> void: hide())
 	header.add_child(close_btn)
 	root.add_child(header)
 
-	_agent_header_label = Label.new()
-	_agent_header_label.text = "Sin agente seleccionado"
-	_agent_header_label.add_theme_font_size_override("font_size", 11)
-	_agent_header_label.add_theme_color_override("font_color", Color(0.65, 0.80, 0.65))
+	_agent_header_label = UiStyle.body_label(
+		"Sin agente seleccionado", UiStyle.FONT_BODY_SMALL, UiStyle.DEBUG_ACCENT
+	)
 	root.add_child(_agent_header_label)
 
-	root.add_child(_build_separator())
+	root.add_child(UiStyle.separator())
 
 	# Secciones desplegables
 	root.add_child(_build_section("identity",   "👤 Identidad",         _build_identity_content()))
@@ -151,7 +126,7 @@ func _build_ui() -> void:
 	root.add_child(_build_section("portrait", "🎨 Retrato", _build_portrait_editor_content()))
 	root.add_child(_build_section("relations", "🤝 Relaciones", _build_relations_content()))
 
-	root.add_child(_build_separator())
+	root.add_child(UiStyle.separator())
 	root.add_child(_build_quick_actions())
 
 
@@ -159,12 +134,7 @@ func _build_section(id: StringName, label: String, content: VBoxContainer) -> VB
 	var wrapper := VBoxContainer.new()
 	wrapper.add_theme_constant_override("separation", 4)
 
-	var toggle_btn := Button.new()
-	toggle_btn.text = "▸ " + label
-	toggle_btn.flat = true
-	toggle_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	toggle_btn.add_theme_font_size_override("font_size", 11)
-	toggle_btn.add_theme_color_override("font_color", Color(0.55, 0.85, 0.55))
+	var toggle_btn := UiStyle.toggle_button("▸ " + label, UiStyle.DEBUG_ACCENT)
 	wrapper.add_child(toggle_btn)
 
 	content.visible = false
@@ -306,7 +276,7 @@ func _build_chem_rates_content() -> VBoxContainer:
 		{"key": &"hunger_rate",    "label": "Tasa Hambre",    "default": 1.0},
 		{"key": &"fatigue_rate",   "label": "Tasa Cansancio", "default": 0.8},
 		{"key": &"pain_rate",      "label": "Tasa Dolor",     "default": -0.3},
-		{"key": &"libido_rate",    "label": "Tasa Líbido",    "default": 0.4},
+		{"key": &"libido_rate",    "label": "Tasa Libido",    "default": 0.4},
 		{"key": &"loneliness_isolated_rate",   "label": "Soledad (aislado)",   "default": 0.9},
 		{"key": &"loneliness_accompanied_rate","label": "Soledad (acompañado)","default": -1.2},
 	]
@@ -337,8 +307,8 @@ func _build_brain_content() -> VBoxContainer:
 
 		var action_lbl := Label.new()
 		action_lbl.text = ACTION_LABELS.get(action, str(action)).to_upper()
-		action_lbl.add_theme_font_size_override("font_size", 10)
-		action_lbl.add_theme_color_override("font_color", Color(0.50, 0.85, 0.50))
+		action_lbl.add_theme_font_size_override("font_size", UiStyle.FONT_SMALL)
+		action_lbl.add_theme_color_override("font_color", UiStyle.DEBUG_ACCENT)
 		action_vbox.add_child(action_lbl)
 
 		for chemical: StringName in BRAIN_CHEMICALS:
@@ -356,12 +326,10 @@ func _build_brain_content() -> VBoxContainer:
 
 		vbox.add_child(action_vbox)
 		if action != ACTIONS[-1]:
-			vbox.add_child(_build_separator())
+			vbox.add_child(UiStyle.separator())
 
 	# Botón reset
-	var reset_btn := Button.new()
-	reset_btn.text = "↺ Resetear pesos a valores por defecto"
-	reset_btn.custom_minimum_size = Vector2(0.0, 28.0)
+	var reset_btn := UiStyle.button("↺ Resetear pesos a valores por defecto")
 	reset_btn.pressed.connect(_on_brain_reset_pressed)
 	vbox.add_child(reset_btn)
 
@@ -374,11 +342,7 @@ func _build_quick_actions() -> VBoxContainer:
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 5)
 
-	var lbl := Label.new()
-	lbl.text = "ACCIONES RÁPIDAS"
-	lbl.add_theme_font_size_override("font_size", 9)
-	lbl.add_theme_color_override("font_color", Color(0.48, 0.48, 0.56))
-	vbox.add_child(lbl)
+	vbox.add_child(UiStyle.section_label("ACCIONES RÁPIDAS"))
 
 	var btn_row := HBoxContainer.new()
 	btn_row.add_theme_constant_override("separation", 5)
@@ -425,10 +389,8 @@ func _slider_with_label(
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hbox.add_child(slider)
 
-	var val_lbl := Label.new()
-	val_lbl.text = "%.2f" % default_v
+	var val_lbl := UiStyle.body_label("%.2f" % default_v, UiStyle.FONT_SMALL)
 	val_lbl.custom_minimum_size = Vector2(42.0, 0.0)
-	val_lbl.add_theme_font_size_override("font_size", 10)
 	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hbox.add_child(val_lbl)
 
@@ -443,29 +405,15 @@ func _slider_with_label(
 func _labeled_control(label_text: String, control: Control) -> VBoxContainer:
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 2)
-	var lbl := Label.new()
-	lbl.text = label_text
-	lbl.add_theme_font_size_override("font_size", 9)
-	lbl.add_theme_color_override("font_color", Color(0.50, 0.50, 0.58))
-	vbox.add_child(lbl)
+	vbox.add_child(UiStyle.section_label(label_text))
 	vbox.add_child(control)
 	return vbox
 
 
 func _make_btn(text: String) -> Button:
-	var btn := Button.new()
-	btn.text = text
+	var btn := UiStyle.button(text)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn.custom_minimum_size = Vector2(0.0, 26.0)
 	return btn
-
-
-func _build_separator() -> HSeparator:
-	var sep := HSeparator.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.20, 0.38, 0.20, 0.55)
-	sep.add_theme_stylebox_override("separator", style)
-	return sep
 
 
 # ─── Actualización ────────────────────────────────────────────────────────────
@@ -544,6 +492,7 @@ func _on_creature_selected(creature: BaseAgent) -> void:
 func _on_creature_deselected() -> void:
 	_selected_agent = null
 	_agent_header_label.text = "Sin agente seleccionado"
+	hide()
 
 
 func _on_force_adult_pressed() -> void:
@@ -571,13 +520,11 @@ func _build_portrait_editor_content() -> VBoxContainer:
 	_portrait_editor.portrait_changed.connect(_on_portrait_changed)
 	vbox.add_child(_portrait_editor)
 
-	var save_btn := Button.new()
-	save_btn.text = "💾 Guardar retrato como .tres"
+	var save_btn := UiStyle.button("💾 Guardar retrato como .tres")
 	save_btn.pressed.connect(_on_save_portrait_pressed)
 	vbox.add_child(save_btn)
 
-	var load_btn := Button.new()
-	load_btn.text = "📂 Cargar retrato desde .tres"
+	var load_btn := UiStyle.button("📂 Cargar retrato desde .tres")
 	load_btn.pressed.connect(_on_load_portrait_pressed)
 	vbox.add_child(load_btn)
 
@@ -657,11 +604,9 @@ func _refresh_relations_debug() -> void:
 
 	var memory: Dictionary = _selected_agent.memory.social_memory
 	if memory.is_empty():
-		var lbl := Label.new()
-		lbl.text = "Sin relaciones registradas."
-		lbl.add_theme_font_size_override("font_size", 10)
-		lbl.add_theme_color_override("font_color", Color(0.50, 0.50, 0.55))
-		_relations_vbox.add_child(lbl)
+		_relations_vbox.add_child(UiStyle.body_label(
+			"Sin relaciones registradas.", UiStyle.FONT_SMALL, UiStyle.TEXT_MUTED
+		))
 		return
 
 	for agent_id: int in memory:
@@ -674,17 +619,11 @@ func _build_relation_debug_row(agent_id: int, entry: Dictionary) -> VBoxContaine
 
 	# Nombre y relación actual
 	var header := HBoxContainer.new()
-	var name_lbl := Label.new()
-	name_lbl.text = entry.get("name", "?")
-	name_lbl.add_theme_font_size_override("font_size", 11)
-	name_lbl.add_theme_color_override("font_color", Color(0.88, 0.88, 0.85))
+	var name_lbl := UiStyle.body_label(entry.get("name", "?"), UiStyle.FONT_BODY_SMALL)
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(name_lbl)
 
-	var reset_btn := Button.new()
-	reset_btn.text = "↺"
-	reset_btn.custom_minimum_size = Vector2(24.0, 22.0)
-	reset_btn.tooltip_text = "Resetear relación"
+	var reset_btn := UiStyle.icon_button("↺", "Resetear relación", 24)
 	reset_btn.pressed.connect(func() -> void:
 		_selected_agent.memory.social_memory[agent_id]["affinity"]     = 0.0
 		_selected_agent.memory.social_memory[agent_id]["relationship"] = \
@@ -699,10 +638,7 @@ func _build_relation_debug_row(agent_id: int, entry: Dictionary) -> VBoxContaine
 	var affinity_row := HBoxContainer.new()
 	affinity_row.add_theme_constant_override("separation", 6)
 
-	var aff_lbl := Label.new()
-	aff_lbl.text = "Afinidad"
-	aff_lbl.add_theme_font_size_override("font_size", 9)
-	aff_lbl.add_theme_color_override("font_color", Color(0.50, 0.50, 0.58))
+	var aff_lbl := UiStyle.section_label("Afinidad")
 	aff_lbl.custom_minimum_size = Vector2(52.0, 0.0)
 	affinity_row.add_child(aff_lbl)
 
@@ -714,9 +650,9 @@ func _build_relation_debug_row(agent_id: int, entry: Dictionary) -> VBoxContaine
 	aff_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	affinity_row.add_child(aff_slider)
 
-	var aff_val_lbl := Label.new()
-	aff_val_lbl.text = "%.0f" % entry.get("affinity", 0.0)
-	aff_val_lbl.add_theme_font_size_override("font_size", 10)
+	var aff_val_lbl := UiStyle.body_label(
+		"%.0f" % entry.get("affinity", 0.0), UiStyle.FONT_SMALL
+	)
 	aff_val_lbl.custom_minimum_size = Vector2(32.0, 0.0)
 	aff_val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	affinity_row.add_child(aff_val_lbl)
@@ -734,10 +670,7 @@ func _build_relation_debug_row(agent_id: int, entry: Dictionary) -> VBoxContaine
 	var rel_row := HBoxContainer.new()
 	rel_row.add_theme_constant_override("separation", 6)
 
-	var rel_lbl := Label.new()
-	rel_lbl.text = "Relación"
-	rel_lbl.add_theme_font_size_override("font_size", 9)
-	rel_lbl.add_theme_color_override("font_color", Color(0.50, 0.50, 0.58))
+	var rel_lbl := UiStyle.section_label("Relación")
 	rel_lbl.custom_minimum_size = Vector2(52.0, 0.0)
 	rel_row.add_child(rel_lbl)
 
@@ -770,12 +703,7 @@ func _build_relation_debug_row(agent_id: int, entry: Dictionary) -> VBoxContaine
 	rel_row.add_child(rel_option)
 	vbox.add_child(rel_row)
 
-	# Separador
-	var sep := HSeparator.new()
-	var sep_style := StyleBoxFlat.new()
-	sep_style.bg_color = Color(0.20, 0.20, 0.24, 0.55)
-	sep.add_theme_stylebox_override("separator", sep_style)
-	vbox.add_child(sep)
+	vbox.add_child(UiStyle.separator())
 
 	return vbox
 

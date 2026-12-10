@@ -37,25 +37,10 @@ func get_portrait_data() -> PortraitData:
 func _build_ui() -> void:
 	custom_minimum_size = Vector2(520.0, 0.0)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.09, 0.09, 0.12, 0.97)
-	style.corner_radius_top_left     = 8
-	style.corner_radius_top_right    = 8
-	style.corner_radius_bottom_left  = 8
-	style.corner_radius_bottom_right = 8
-	style.border_width_left   = 1
-	style.border_width_right  = 1
-	style.border_width_top    = 1
-	style.border_width_bottom = 1
-	style.border_color = Color(0.30, 0.30, 0.38, 0.80)
-	add_theme_stylebox_override("panel", style)
+	UiStyle.apply_panel(self, UiStyle.BG_PANEL_PAUSE)
 
 	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left",   14)
-	margin.add_theme_constant_override("margin_right",  14)
-	margin.add_theme_constant_override("margin_top",    12)
-	margin.add_theme_constant_override("margin_bottom", 14)
+	UiStyle.apply_margins(margin)
 	add_child(margin)
 
 	var hbox := HBoxContainer.new()
@@ -77,11 +62,7 @@ func _build_ui() -> void:
 	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hbox.add_child(right_col)
 
-	var layers_title := Label.new()
-	layers_title.text = "CAPAS"
-	layers_title.add_theme_font_size_override("font_size", 10)
-	layers_title.add_theme_color_override("font_color", Color(0.50, 0.50, 0.58))
-	right_col.add_child(layers_title)
+	right_col.add_child(UiStyle.section_label("CAPAS"))
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -107,13 +88,7 @@ func _build_preview() -> Control:
 	var container := PanelContainer.new()
 	container.custom_minimum_size = Vector2(180.0, 180.0)
 
-	var bg_style := StyleBoxFlat.new()
-	bg_style.bg_color = Color(0.15, 0.15, 0.18)
-	bg_style.corner_radius_top_left     = 6
-	bg_style.corner_radius_top_right    = 6
-	bg_style.corner_radius_bottom_left  = 6
-	bg_style.corner_radius_bottom_right = 6
-	container.add_theme_stylebox_override("panel", bg_style)
+	container.add_theme_stylebox_override("panel", UiStyle.row_style(UiStyle.BG_ROW_HOVER))
 
 	_preview_viewport = SubViewport.new()
 	_preview_viewport.size = Vector2i(512, 512)
@@ -143,15 +118,15 @@ func _build_offset_controls() -> VBoxContainer:
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 4)
 
-	var hint := Label.new()
-	hint.text = "Arrastra la preview para mover\nla capa seleccionada"
-	hint.add_theme_font_size_override("font_size", 9)
-	hint.add_theme_color_override("font_color", Color(0.50, 0.50, 0.58))
+	var hint := UiStyle.body_label(
+		"Arrastra la vista previa para mover\nla capa seleccionada",
+		UiStyle.FONT_TINY,
+		UiStyle.TEXT_MUTED
+	)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(hint)
 
-	var reset_offset_btn := Button.new()
-	reset_offset_btn.text = "↺ Centrar capa activa"
+	var reset_offset_btn := UiStyle.button("↺ Centrar capa activa")
 	reset_offset_btn.pressed.connect(_on_reset_offset_pressed)
 	vbox.add_child(reset_offset_btn)
 
@@ -162,13 +137,11 @@ func _build_quick_actions() -> VBoxContainer:
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 4)
 
-	var randomize_btn := Button.new()
-	randomize_btn.text = "🎲 Aleatorio"
+	var randomize_btn := UiStyle.button("🎲 Aleatorio")
 	randomize_btn.pressed.connect(_on_randomize_pressed)
 	vbox.add_child(randomize_btn)
 
-	var clear_btn := Button.new()
-	clear_btn.text = "🗑 Limpiar todo"
+	var clear_btn := UiStyle.button("🗑 Limpiar todo")
 	clear_btn.pressed.connect(_on_clear_pressed)
 	vbox.add_child(clear_btn)
 
@@ -177,17 +150,7 @@ func _build_quick_actions() -> VBoxContainer:
 
 func _build_layer_row(layer_name: StringName) -> PanelContainer:
 	var row := PanelContainer.new()
-	var row_style := StyleBoxFlat.new()
-	row_style.bg_color = Color(0.12, 0.12, 0.15, 0.85)
-	row_style.corner_radius_top_left     = 5
-	row_style.corner_radius_top_right    = 5
-	row_style.corner_radius_bottom_left  = 5
-	row_style.corner_radius_bottom_right = 5
-	row_style.content_margin_left   = 8
-	row_style.content_margin_right  = 8
-	row_style.content_margin_top    = 6
-	row_style.content_margin_bottom = 6
-	row.add_theme_stylebox_override("panel", row_style)
+	row.add_theme_stylebox_override("panel", UiStyle.row_style())
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 5)
@@ -204,12 +167,11 @@ func _build_layer_row(layer_name: StringName) -> PanelContainer:
 	)
 	header.add_child(vis_check)
 
-	var layer_label := Button.new()
-	layer_label.text = PortraitData.LAYER_LABELS.get(layer_name, str(layer_name))
-	layer_label.flat = true
-	layer_label.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var layer_label := UiStyle.toggle_button(
+		PortraitData.LAYER_LABELS.get(layer_name, str(layer_name)),
+		UiStyle.TEXT_PRIMARY
+	)
 	layer_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	layer_label.add_theme_font_size_override("font_size", 11)
 	layer_label.pressed.connect(func() -> void:
 		_active_layer = layer_name
 		_highlight_active_row()
@@ -261,13 +223,11 @@ func _build_layer_row(layer_name: StringName) -> PanelContainer:
 	if link_check != null:
 		vbox.add_child(link_check)
 
-	vbox.add_child(color_row)
 	color_row.add_theme_constant_override("separation", 6)
 
-	var color_label := Label.new()
-	color_label.text = "Color:"
-	color_label.add_theme_font_size_override("font_size", 10)
-	color_label.add_theme_color_override("font_color", Color(0.60, 0.60, 0.65))
+	var color_label := UiStyle.body_label(
+		"Color:", UiStyle.FONT_SMALL, UiStyle.TEXT_MUTED
+	)
 	color_row.add_child(color_label)
 
 	var color_picker_btn := ColorPickerButton.new()
@@ -280,10 +240,7 @@ func _build_layer_row(layer_name: StringName) -> PanelContainer:
 	color_picker_btn.get_picker().color_mode = ColorPicker.MODE_HSV
 	color_row.add_child(color_picker_btn)
 
-	var reset_color_btn := Button.new()
-	reset_color_btn.text = "↺"
-	reset_color_btn.custom_minimum_size = Vector2(24.0, 24.0)
-	reset_color_btn.tooltip_text = "Resetear color a blanco"
+	var reset_color_btn := UiStyle.icon_button("↺", "Resetear color a blanco", 24)
 	reset_color_btn.pressed.connect(func() -> void:
 		color_picker_btn.color = Color.WHITE
 		_on_layer_color_changed(layer_name, Color.WHITE)
@@ -303,9 +260,8 @@ func _build_layer_row(layer_name: StringName) -> PanelContainer:
 
 
 func _build_variant_button(tex: Texture2D, layer_name: StringName) -> Button:
-	var btn := Button.new()
+	var btn := UiStyle.icon_button("✕", "Ninguno" if tex == null else "Variante", 44)
 	btn.custom_minimum_size = Vector2(44.0, 44.0)
-	btn.tooltip_text = "Ninguno" if tex == null else "Variante"
 
 	if tex != null:
 		var icon_rect := TextureRect.new()
@@ -425,9 +381,9 @@ func _highlight_active_row() -> void:
 		var style := row.get_theme_stylebox("panel") as StyleBoxFlat
 		if style == null:
 			continue
-		style.bg_color = Color(0.18, 0.22, 0.28, 0.95) \
+		style.bg_color = UiStyle.BG_ROW_ACTIVE \
 			if layer_name == _active_layer \
-			else Color(0.12, 0.12, 0.15, 0.85)
+			else UiStyle.BG_ROW
 
 
 func _refresh_preview() -> void:
@@ -451,7 +407,7 @@ func _build_link_color_check(
 ) -> CheckBox:
 	var check := CheckBox.new()
 	check.text = label_text
-	check.add_theme_font_size_override("font_size", 10)
+	check.add_theme_font_size_override("font_size", UiStyle.FONT_SMALL)
 	check.toggled.connect(func(on: bool) -> void:
 		if not on or _portrait_data == null:
 			return

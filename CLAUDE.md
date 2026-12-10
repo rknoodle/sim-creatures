@@ -15,8 +15,8 @@ está en `docs/README.md`. No repitas esa información.
   "/d/Programas/Godot/Godot_v4.7-stable_win64_console.exe" --headless --path . --quit
   ```
 
-  Al arrancar imprime dos errores no fatales conocidos en
-  `ui/portrait/portrait_editor.gd:293` (`add_child` duplicado); ignóralos.
+  Debe salir limpio (exit 0, sin errores de script). Los antiguos errores de
+  `portrait_editor.gd` (`add_child` duplicado) se corrigieron el 2026-12-10.
 - `--check-only --script` **no sirve** aquí (verificado): no carga autoloads y reporta
   falsos `Identifier not found: EventLog`. No lo uses como validación.
 - Verificación manual: F5 en el editor (`main_world.tscn`) probando químicos, selección,
@@ -31,7 +31,14 @@ está en `docs/README.md`. No repitas esa información.
   `&"hunger"` para químicos/acciones; arrays tipados (`Array[StringName]`).
 - Nombres: archivos/variables/funciones `snake_case`; clases/Resources `PascalCase`;
   constantes `UPPER_SNAKE`; señales en pasado (`action_chosen`, `bonding_completed`).
-- UI **por código** (`_build_ui()`), sin escenas de UI ni `Theme`; estilos inline.
+- UI **por código** (`_build_ui()`), sin escenas de UI ni `Theme`. Usa los tokens y
+  helpers de `ui/ui_style.gd` (`UiStyle.apply_panel`, `separator`, `section_label`,
+  `button`, `close_button`, `show_status`...) en lugar de duplicar `StyleBoxFlat` inline.
+  `project.godot` usa stretch `canvas_items` sobre 1920×1080.
+- Paneles flotantes: añádelos a la raíz `UI` (nunca a un `MarginContainer`) y alterna
+  visibilidad con `EventLogPanel._toggle_panel()`.
+- Confirmaciones: usa `ConfirmDialog.ask(...)` (`ui/confirm_dialog.gd`), no
+  `ConfirmationDialog`: el nativo tiene borde de ventana y se puede redimensionar.
 - Comunicación por señales, grupos (`agents`, `world`, `main_camera`) y autoloads.
   Eventos de jugador con `EventLog.push()`; depuración con `print()`.
 - Sin `InputMap`: atajos por `keycode` (`F1`, `F2`, `Esc`).
@@ -61,8 +68,9 @@ está en `docs/README.md`. No repitas esa información.
 - **Jolt** es física 3D en un juego 2D: residual, no afecta. Igual D3D12.
 - `BaseAgent._validate_setup()` exige todos los nodos hijos: al añadir/quitar componentes
   actualiza `base_agent_template.tscn`, instancias y asserts.
-- Rarezas conocidas (spawn fuera del `Boundary`, `SpawnPanel` duplicado, primer clic de
-  🛠 no muestra el panel) en `docs/10-desarrollo-y-estado.md`; no las arregles sin pedirlo.
+- Deuda de UI conocida (retratos con `UPDATE_ALWAYS`, edición unilateral de pareja en
+  Debug, slider de escala que no reajusta radios) en `docs/10-desarrollo-y-estado.md`; no
+  la arregles sin pedirlo.
 
 ## Flujo de trabajo
 

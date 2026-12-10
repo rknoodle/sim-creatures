@@ -5,10 +5,10 @@ artificial en **Godot 4.7** donde criaturas autónomas gestionan necesidades fis
 aprenden asociaciones simples, se socializan, cortejan, forman parejas y se reproducen.
 
 > Estado documentado: **10 de diciembre de 2026**, rama `claude-test`, commit `0bcdf56`
-> más cambios locales (carga de partidas corregida, formato v1). La documentación
-> describe el código tal cual está; incluye una sección de
+> más cambios locales (carga v1 y revisión de UI). La documentación describe el código
+> tal cual está; incluye una sección de
 > [problemas conocidos](10-desarrollo-y-estado.md#6-problemas-conocidos-y-deuda-técnica)
-> con fallos y deuda técnica reales.
+> con la deuda técnica pendiente.
 
 ## Por dónde empezar
 
@@ -66,6 +66,8 @@ sim-creatures/
 │                                IdentityData, InteractionDefinition, PortraitData,
 │                                ParticleConfig, ActionSnapshot
 ├── ui/                          Paneles de interfaz construidos por código
+│   ├── ui_style.gd              Tokens y helpers visuales compartidos (UiStyle)
+│   ├── confirm_dialog.gd        Modal de confirmación propio (ConfirmDialog)
 │   └── portrait/                Editor, renderer y viewport de retratos
 ├── world/                       Boundary (paredes/fondo) y FreeCamera
 ├── assets/portrait/             10 carpetas de capas PNG (imágenes fuera de Git)
@@ -83,7 +85,8 @@ sim-creatures/
   los identificadores de API (clases, señales, propiedades) están **en inglés** en su
   mayoría (`BaseAgent`, `SocialMemory`, `hunger`, `relationship`…). Se mantiene ese estilo.
 - La UI se construye **íntegramente por código** (`_build_ui()`); las escenas contienen
-  solo contenedores vacíos y scripts.
+  solo contenedores vacíos y scripts. Sin `Theme`: los tokens y helpers viven en
+  `ui/ui_style.gd` y se aplican como overrides inline.
 - La comunicación entre sistemas usa **señales** y **grupos** (`"agents"`, `"world"`,
   `"main_camera"`), más cinco **autoloads**.
 - Los datos configurables viven en **Resources** (`ChemicalProfile`, `IdentityData`,

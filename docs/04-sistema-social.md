@@ -113,8 +113,8 @@ Nodo hijo. Separa **cortejo entre amigos** de **apareamiento entre parejas**.
 
 | Export | Default | En `base_agent_template.tscn` | Uso |
 |---|---|---|---|
-| `libido_courtship_threshold` | 50 | — | Líbido mínima para cortejar. |
-| `libido_mating_threshold` | 80 | — | Líbido mínima para aparearse. |
+| `libido_courtship_threshold` | 50 | — | Libido mínima para cortejar. |
+| `libido_mating_threshold` | 80 | — | Libido mínima para aparearse. |
 | `courtship_duration` | 5.0 s | **2.0 s** | Duración del cortejo en rango. |
 | `courtship_success_chance` | 0.50 | — | Probabilidad de éxito. |
 | `affinity_on_success` | +15 | — | Afinidad mutua al aceptar. |

@@ -5,7 +5,7 @@ class_name SelectionComponent
 extends Area2D
 
 @export var indicator_radius: float = 18.0
-@export var indicator_color: Color = Color(1.0, 1.0, 1.0, 0.35)
+@export var indicator_color: Color = Color(1.0, 1.0, 1.0, 0.60)
 
 var _is_selected: bool = false
 var _indicator: Node2D
@@ -25,8 +25,9 @@ func _ready() -> void:
 
 	input_event.connect(_on_input_event)
 
-	# Indicador visual (dibujado en Node2D hijo)
+	# Indicador visual (dibujado en Node2D hijo, por encima del sprite z=10)
 	_indicator = _build_indicator()
+	_indicator.z_index = 15
 	add_child(_indicator)
 	_indicator.visible = false
 

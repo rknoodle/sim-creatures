@@ -118,9 +118,12 @@ Conviene extraer listas/constantes compartidas antes de añadir más químicos.
 ### 5.6 Añadir un panel de UI
 
 Seguir el patrón existente: `extends PanelContainer`, `_build_ui()` en `_ready()`,
-`hide()` inicial, arrastre con `_gui_input`, y creación perezosa desde
-`EventLogPanel` o la escena. Si necesita el agente seleccionado, suscribirse a
-`EventBus.creature_selected` / `creature_deselected`.
+`hide()` inicial, arrastre con `_gui_input`, y creación desde `EventLogPanel` o la escena.
+Usa los helpers de `UiStyle` (`apply_panel`, `separator`, `section_label`, `button`,
+`close_button`, `show_status`...) en lugar de repetir `StyleBoxFlat` inline. Si necesita
+el agente seleccionado, suscribirse a `EventBus.creature_selected` / `creature_deselected`.
+Añádelo a la raíz `UI`, nunca a un `MarginContainer`, y alterna visibilidad con
+`_toggle_panel()`.
 
 ## 6. Problemas conocidos y deuda técnica
 
@@ -140,10 +143,8 @@ Ninguno pendiente.
 
 ### Altos
 
-2. **El área de spawn cae fuera del mundo.**
-   `SpawnPanel` usa por defecto (100,100)–(1180,620), mientras que el `Boundary` cubre
-   (−600,−350)–(680,370). Muchas criaturas nacen fuera de las paredes
-   (`ui/spawn_panel.gd:8-9`).
+2. ~~**El área de spawn cae fuera del mundo.**~~ **Resuelto (2026-12-10).**
+   `SpawnPanel` usa por defecto (−560,−310)–(640,330), dentro del `Boundary`.
 3. ~~**El guardado no conserva el aprendizaje ni la configuración.**~~ **Resuelto
    (2026-12-10).** Se persisten `BrainWeights`, tasas químicas, `move_speed`,
    `start_age`, `body_scale_range`, el multiplicador de cortejo y `sprite_path`.
@@ -154,10 +155,9 @@ Ninguno pendiente.
    `SocialSensor._on_area_entered()` llama a `_romance.begin_courtship()`, que no existe
    en `RomanceController` (`agents/social_sensor.gd:70`). La condición es casi imposible,
    pero es código roto.
-5. **Lista de relaciones del inspector puede desincronizarse.**
-   Solo reconstruye filas cuando cambia el número de contactos; si cambia el orden por
-   afinidad con el mismo número, actualiza valores sobre filas antiguas
-   (`ui/creature_inspector.gd:387-423`).
+5. ~~**Lista de relaciones del inspector puede desincronizarse.**~~ **Resuelto
+   (2026-12-10).** Se reconstruye cuando cambia el conjunto o el orden por afinidad, y el
+   desplegable se cierra al cambiar de criatura.
 6. **`SubViewport` de retrato siempre activo.**
    Cada agente tiene un `SubViewport` 512×512 con `UPDATE_ALWAYS`
    (`ui/portrait/portrait_viewport.gd:15`), aunque el retrato sea estático. Coste O(nº de
@@ -186,17 +186,15 @@ Ninguno pendiente.
      `RomanceController.try_begin_courtship()`,
      `RomanceController.has_eligible_courtship_candidate()`,
      `BaseAgent._on_creature_selected()`.
-10. **`SpawnPanel` duplicado en la escena.**
-    Hay una instancia oculta bajo `SpawnAnchor` que nunca se muestra; el botón del
-    historial crea otra.
-11. **El primer clic en 🛠 no muestra el panel de debug.**
-    `EventLogPanel._on_debug_button_pressed()` crea el `DebugPanel`, pero este nace oculto
-    en su `_ready()` y el handler no lo hace visible hasta el segundo clic (o F1)
-    (`ui/event_log_panel.gd:117-124`).
+10. ~~**`SpawnPanel` duplicado en la escena.**~~ **Resuelto (2026-12-10).** Hay una sola
+    instancia en la escena (grupo `spawn_panel`) y el botón del historial la alterna.
+11. ~~**El primer clic en 🛠 no muestra el panel de debug.**~~ **Resuelto (2026-12-10).**
+    Debug y Lista se crean al arrancar (ocultos); el botón alterna visibilidad desde el
+    primer clic y F1/F2 funcionan desde el inicio.
 12. **`Libido` sin monitor de umbral.**
     `BaseAgent.libido_critical` nunca se emite porque `ChemicalMonitor` no incluye líbido.
-13. **`CreatureInspector` refresca la lista de relaciones dos veces**
-    (`ui/creature_inspector.gd:369-376`).
+13. ~~**`CreatureInspector` refresca la lista de relaciones dos veces.**~~ **Resuelto
+    (2026-12-10).**
 14. **README desactualizado.**
     Menciona una carpeta `scripts/` para la cámara; la cámara está en `world/`.
 15. **Recursos faltantes en clones limpios** (ver §2).
@@ -244,10 +242,18 @@ Al no haber tests, la verificación es manual:
 1. Abrir el proyecto en Godot 4.7 y ejecutar `main_world.tscn`.
 2. Comprobar que Kri y Noe deambulan, comen del pan y duermen en la cama (con
    `_resources`/`_sprites` presentes).
-3. Seleccionar una criatura (clic o F2) e inspeccionar químicos/relaciones.
-4. Forzar estados desde `DebugPanel` (F1): subir líbido y afinidad para probar cortejo y
+3. UI: F1/F2 funcionan desde el primer frame; 🛠 abre Debug al primer clic; los paneles
+   aparecen en posiciones distintas; el inspector se recoloca al redimensionar; al
+   seleccionar una criatura se ve el anillo de selección.
+4. Seleccionar una criatura (clic o F2) e inspeccionar químicos/relaciones; cambiar de
+   criatura y comprobar que el desplegable de relaciones se cierra y no se desincroniza.
+5. Crear una criatura desde ＋ Criatura: debe aparecer dentro del `Boundary`; el estado
+   de confirmación se limpia solo y el formulario se resetea.
+6. Forzar estados desde `DebugPanel` (F1): subir libido y afinidad para probar cortejo y
    apareamiento.
-5. Probar guardado/carga desde `PauseMenu` (Esc): crear una criatura, modificar su
+7. Probar guardado/carga desde `PauseMenu` (Esc): crear una criatura, modificar su
    cerebro/tasas/escala desde F1, guardar, cargar y comprobar que no hay duplicados y que
    se conservan sprite, escala, cerebro, tasas y `move_speed`.
-6. Revisar el historial de eventos (esquina inferior izquierda) para seguir el flujo.
+8. Probar borrar criatura, borrar partida y salir: deben pedir confirmación.
+9. Revisar el historial de eventos (esquina inferior izquierda) para seguir el flujo y
+   probar el escalado redimensionando o maximizando la ventana.

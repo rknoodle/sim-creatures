@@ -9,13 +9,13 @@ No hay `InputMap`: los atajos se leen por `keycode` en `_unhandled_input`.
 
 | Entrada | Acción | Implementado en |
 |---|---|---|
-| **F1** | Mostrar/ocultar panel de debug del agente seleccionado. | `ui/debug_panel.gd:55` |
-| **F2** | Mostrar/ocultar lista de criaturas. | `ui/creature_list_panel.gd:20` |
+| **F1** | Mostrar/ocultar panel de debug del agente seleccionado. | `ui/debug_panel.gd` |
+| **F2** | Mostrar/ocultar lista de criaturas. | `ui/creature_list_panel.gd` |
 
-> `DebugPanel` y `CreatureListPanel` **no existen hasta que se crean desde los botones del
-> historial** (🛠 Debug / 📋 Lista). Sus atajos F1/F2 solo funcionan después de esa primera
-> creación. Ver [§4](#4-creación-dinámica-y-rarezas).
-| **Esc** | Abrir/cerrar menú de pausa (pausa el árbol). | `ui/pause_menu.gd:24` |
+> `DebugPanel` y `CreatureListPanel` se crean **al arrancar** (ocultos) desde
+> `EventLogPanel._ready()`, así que F1/F2 funcionan desde el primer frame. Los botones del
+> historial solo alternan su visibilidad. Las teclas ignoran el autorepeat (`key.echo`).
+| **Esc** | Abrir/cerrar menú de pausa (pausa el árbol). | `ui/pause_menu.gd` |
 | Clic izquierdo corto | Seleccionar criatura cercana / deseleccionar. | `FreeCamera._try_select_agent` y `SelectionComponent` |
 | Clic izquierdo sostenido (≥ 0,18 s) | Arrastrar una criatura. | `FreeCamera` → `AgentDragger` |
 | Clic derecho + arrastrar | Mover la cámara. | `FreeCamera` |
@@ -28,27 +28,31 @@ arrastrando su fondo.
 
 ```
 UI (CanvasLayer)
-├── CreatureInspector (PanelContainer)
+├── CreatureInspector (PanelContainer)        esquina superior derecha
 ├── EventLogAnchor (MarginContainer)          esquina inferior izquierda
 │   └── EventLogPanel (PanelContainer)
 ├── HUD (CanvasLayer, layer = 5)
-│   ├── ZoomIndicator (Label)                 esquina inferior derecha
-│   └── SpawnAnchor (MarginContainer)
-│       └── SpawnPanel (PanelContainer)       instancia oculta, sin botón que la abra
+│   └── ZoomIndicator (Label)                 esquina inferior derecha
+├── SpawnPanel (PanelContainer)               instancia única, oculta al inicio
 └── PauseMenu (CanvasLayer, layer = 100)
 ```
 
 `EventLogAnchor` fija anclas a la esquina inferior izquierda (16 px de margen; caja de
-324×224). `InspectorAnchor` existe como script (`ui/inspector_anchor.gd`) para anclar un
-panel arriba a la derecha, pero **ningún nodo de la escena lo usa**: `CreatureInspector` se
-posiciona solo tras el primer frame.
+324×224). `CreatureInspector` se posiciona arriba a la derecha y se recoloca al cambiar el
+tamaño de la ventana (salvo que el usuario lo haya arrastrado). Los paneles flotantes
+creados por código (`DebugPanel`, `CreatureListPanel`) se añaden a la raíz `UI`, **fuera**
+del `MarginContainer` del historial, para que este no sobrescriba su posición.
+
+`project.godot` usa `display/window/stretch/mode = "canvas_items"` con
+`aspect = "keep"` sobre una base de 1920×1080: la UI se escala con la ventana.
 
 ## 3. Paneles
 
 ### 3.1 `CreatureInspector` (`ui/creature_inspector.gd`)
 
 Panel de solo lectura que se muestra al seleccionar una criatura. Ancho mínimo 280 px,
-esquina superior derecha (posición calculada), arrastrable.
+esquina superior derecha (se recoloca al redimensionar la ventana), arrastrable desde
+cualquier zona del fondo, incluida la cabecera.
 
 Secciones:
 
@@ -56,28 +60,23 @@ Secciones:
 - **Identidad:** especie, edad (`Adulto`/`Juvenil` y segundos acumulados), pareja actual.
 - **Estado:** estado de la máquina (`Vagando`, `Desplazándose`, `Interactuando`,
   `Yendo a cortejar`, `Cortejando...`, `Apareándose`, `Socializando`) y texto de cortejo.
-- **Necesidades:** barras de hambre, energía (se muestra `100 − fatigue`), soledad, dolor y
-  líbido. Colores: verde (OK), amarillo (≥ 40), rojo (≥ 70). El dolor usa rosa.
+- **Necesidades:** barras de hambre, cansancio, soledad, dolor y libido. Colores: verde
+  (OK), amarillo (≥ 40), rojo (≥ 70). El dolor usa rosa.
 - **Relaciones (desplegable):** número de contactos; lista ordenada por afinidad con
   nombre, etiqueta de relación (Desconocido/Conocido/Amigo/Pareja), barra de afinidad
-  (−100…100) y valor numérico.
+  (−100…100) y valor numérico. Se reconstruye si cambia el conjunto de contactos **o su
+  orden** por afinidad; al cambiar de criatura, el desplegable se cierra.
 
 Se refresca cada `_process`; si el agente seleccionado se libera, se oculta. El botón ✕
-emite `EventBus.creature_deselected`.
-
-> La lista de relaciones solo reconstruye filas cuando cambia el número de contactos; si
-> cambia el orden por afinidad con el mismo número de filas, actualiza los valores en el
-> orden nuevo sobre las filas existentes (puede desincronizar nombre/fila en casos raros).
+emite `EventBus.creature_deselected`. La selección se resalta en el mundo con un anillo
+blanco (`SelectionComponent`).
 
 ### 3.2 `DebugPanel` (`ui/debug_panel.gd`)
 
-Panel de edición en vivo. Se crea de forma perezosa con el botón 🛠 del historial y se
-añade al padre del panel de historial; una vez creado, **F1** alterna su visibilidad.
-Ancho mínimo 300 px, scroll de 520 px, arrastrable.
-
-> Rareza: el botón 🛠 crea el panel pero no lo muestra en el primer clic (el panel nace
-> oculto en su `_ready()` y el handler no lo alterna al crearlo). Hay que pulsar 🛠 dos
-> veces o usar F1 después de crearlo.
+Panel de edición en vivo. Se crea al arrancar (oculto) junto al resto de paneles
+flotantes y se añade a la raíz `UI`; el botón 🛠 y **F1** alternan su visibilidad desde
+el primer clic. Ancho mínimo 300 px, scroll de 520 px, arrastrable. Al deseleccionar una
+criatura se oculta.
 
 Secciones desplegables:
 
@@ -108,16 +107,17 @@ Detalles:
 Historial de eventos en la esquina inferior izquierda. Muestra entradas
 `[hh:mm:ss] texto`, con auto-scroll y un máximo de 200 etiquetas visibles.
 
-Cabecera con tres botones que abren paneles bajo demanda (una sola instancia, luego
-alternan visibilidad):
+Cabecera con tres botones (con tooltip) que alternan paneles flotantes:
 
-| Botón | Crea | Posición |
+| Botón | Panel | Posición inicial |
 |---|---|---|
-| 🛠 Debug | `DebugPanel.new()` | `(0, −320)` respecto al padre. |
-| ＋ Criatura | `SpawnPanel.new()` con `agent_scene = base_agent_template.tscn` | `(350, 50)`. |
-| 📋 Lista | `CreatureListPanel.new()` | `(20, 50)`. |
+| 🛠 Debug | `DebugPanel` (creado al arrancar) | `(16, 16)` |
+| ＋ Criatura | `SpawnPanel` de la escena (grupo `spawn_panel`) | `(350, 16)` |
+| 📋 Lista | `CreatureListPanel` (creado al arrancar) | `(640, 16)` |
 
-Se suscribe a `EventLog.entry_added` y rellena las entradas existentes al crearse.
+Se suscribe a `EventLog.entry_added` y rellena las entradas existentes al crearse. Los
+paneles se añaden a la raíz `UI` y se elevan al mostrarse, para que no queden debajo de
+otros paneles flotantes.
 
 ### 3.4 `CreatureListPanel` (`ui/creature_list_panel.gd`)
 
@@ -126,10 +126,11 @@ Lista flotante de criaturas. Se crea con el botón 📋 (que la muestra) y, una 
 
 - Contador `(n)` en la cabecera.
 - Una fila por agente del grupo `"agents"`: icono de género, nombre, especie · etapa,
-  botón **→** (seleccionar) y botón 🗑 (eliminar con confirmación implícita, sin diálogo).
+  botón **→** (seleccionar) y botón 🗑 (eliminar).
 - Escucha `node_added`/`node_removed` para refrescarse mientras está visible.
-- Eliminar emite `creature_deselected`, hace `queue_free()` y refresca al frame siguiente.
-- Arrastrable.
+- Eliminar abre un `ConfirmDialog` (modal propio); al confirmar emite
+  `creature_deselected`, hace `queue_free()` y refresca al frame siguiente.
+- Arrastrable. Nombres y especies largos se recortan con elipsis y tooltip.
 
 ### 3.5 `SpawnPanel` (`ui/spawn_panel.gd`)
 
@@ -137,7 +138,7 @@ Formulario flotante para crear criaturas. Ancho mínimo 240 px.
 
 Campos:
 
-- **Apariencia:** preview 48×48, botón “Cargar imagen…” (`FileDialog` sobre `res://`,
+- **Apariencia:** vista previa 48×48, botón “Cargar imagen…” (`FileDialog` sobre `res://`,
   imágenes PNG/JPG/WebP/SVG) y “Quitar textura”.
 - **Identidad:** nombre + botón 🎲 (nombre aleatorio), género, especie, tamaño
   (0,5–2,0), casilla “Iniciar como adulto”.
@@ -158,12 +159,12 @@ Al crear:
    **(100, 100)–(1180, 620)**.
 5. Duplica el retrato del editor y lo asigna.
 6. Añade al árbol, espera un frame y aplica los químicos iniciales.
-7. Registra el evento, muestra confirmación y vuelve a aleatorizar los campos.
+7. Registra el evento, muestra confirmación (se limpia sola a los ~3 s) y resetea el
+   formulario: nombre/género/tamaño aleatorios, especie “Human”, químicos a 0, textura y
+   retrato limpios.
 
-> **Ojo con el área de spawn:** el `Boundary` ocupa de (−600, −350) a (680, 370), pero el
-> área por defecto del panel es (100, 100)–(1180, 620). Una parte importante del área de
-> spawn cae **fuera** de las paredes. Ajusta `spawn_area_min/max` o el `Boundary` si
-> quieres que las criaturas aparezcan dentro.
+El área por defecto es **(−560, −310)–(640, 330)**, dentro del `Boundary`
+((−600, −350)–(680, 370)).
 
 ### 3.6 `PauseMenu` (`ui/pause_menu.gd`)
 
@@ -176,10 +177,10 @@ lista de slots y botones:
 - **Cargar** un slot (`SaveManager.load_game`, esperado con `await`); si va bien, cierra el
   menú.
 - **↺** sobrescribir el slot con la partida actual.
-- **✕** eliminar el slot.
+- **✕** eliminar el slot (pide confirmación con `ConfirmDialog`).
 - **+ Guardar como nueva partida**: genera `save_<unix>` y un nombre legible con la fecha.
-- **Salir del juego** (`get_tree().quit()`).
-- Etiqueta de estado (éxito verde / error rojo).
+- **Salir del juego** (`get_tree().quit()`, pide confirmación con `ConfirmDialog`).
+- Etiqueta de estado ✓/✗ que se limpia sola a los ~3 s; plural correcto en el conteo.
 
 Se refresca al abrirse y cuando `SaveManager` emite `slots_refreshed`.
 
@@ -188,17 +189,36 @@ Se refresca al abrirse y cuando `SaveManager` emite `slots_refreshed`.
 `Label` en la esquina inferior derecha. Se conecta a `zoom_changed` de la cámara del grupo
 `"main_camera"` y muestra el porcentaje de zoom (100 % por defecto).
 
-## 4. Creación dinámica y rarezas
+## 4. Creación dinámica y paneles
 
-- **SpawnPanel duplicado:** la escena incluye un `SpawnPanel` bajo `SpawnAnchor` que se
-  oculta en `_ready()` y no tiene botón para mostrarlo. El botón “＋ Criatura” del
-  historial crea **otra** instancia. La primera es, en la práctica, un nodo muerto.
-- Los paneles creados dinámicamente se añaden al **padre del `EventLogPanel`**
-  (`EventLogAnchor`), no a la raíz de la UI, y se posicionan con coordenadas relativas a
-  ese contenedor.
-- `DebugPanel` y `SpawnPanel` no se destruyen al cerrarse: se ocultan y reutilizan.
-- `CreatureInspector` se coloca con `global_position` calculada tras un frame; si cambia el
-  tamaño de la ventana no se reancla.
-- No hay tema global (`Theme`): colores, tamaños y estilos se definen inline con
-  `StyleBoxFlat` y `add_theme_*_override` en cada panel.
-- Los botones de la lista de criaturas eliminan sin pedir confirmación.
+- Hay **una sola instancia** de `SpawnPanel`, declarada en la escena bajo `UI` y
+  registrada en el grupo `spawn_panel`. El botón “＋ Criatura” la alterna.
+- `DebugPanel` y `CreatureListPanel` se crean al arrancar (ocultos) y se añaden a la raíz
+  `UI` en diferido. Los tres paneles se ocultan y reutilizan; no se destruyen.
+- `CreatureInspector` se recoloca arriba a la derecha tras un frame y al redimensionar la
+  ventana, salvo que el usuario lo haya arrastrado.
+- Los paneles se elevan al mostrarse para quedar por encima de otros paneles flotantes.
+
+## 5. Sistema visual (`ui/ui_style.gd`)
+
+No hay `Theme` de proyecto. Los paneles se siguen construyendo por código con overrides
+inline, pero los valores viven en `UiStyle` (`class_name UiStyle extends RefCounted`):
+
+- **Tokens:** colores de panel/fila/texto/estado, géneros, pareja, dolor, acentos por
+  herramienta (debug, spawn, lista, retrato); tamaños de fuente y botón; radios y márgenes.
+- **Helpers:** `panel_style()`, `apply_panel()`, `row_style()`, `apply_margins()`,
+  `separator()`, `title_label()`, `section_label()`, `body_label()`, `header()`,
+  `button()`, `primary_button()`, `icon_button()`, `close_button()`, `toggle_button()` y
+  `show_status()` (estado ✓/✗ con limpieza automática).
+- Los botones tienen estilos `normal`/`hover`/`pressed`/`focus` coherentes.
+
+### 5.1 Modales de confirmación
+
+`ui/confirm_dialog.gd` (`class_name ConfirmDialog extends CanvasLayer`) sustituye a
+`ConfirmationDialog` para eliminar el borde de ventana nativo y la posibilidad de
+redimensionar. Es un modal propio (capa 110, `PROCESS_MODE_ALWAYS`) con fondo oscurecido,
+panel centrado de 360 px con el estilo de `UiStyle`, mensaje con wrap y botones
+Cancelar/Confirmar (Confirmar en rojo si `danger`). Esc lo cierra sin afectar al menú de
+pausa. API: `ConfirmDialog.ask(host, título, mensaje, texto_confirmar, danger)`.
+
+Al añadir un panel nuevo, usa estos helpers en lugar de repetir `StyleBoxFlat` inline.

@@ -156,7 +156,9 @@ aislamiento; solo `PARTNER` cuenta como compañía.
 
 `class_name SelectionComponent extends Area2D`
 
-**Exports:** `indicator_radius = 18.0`, `indicator_color = Color(1,1,1,0.35)`.
+**Exports:** `indicator_radius = 18.0`, `indicator_color = Color(1,1,1,0.60)`.
+El indicador se dibuja con `z_index = 15` (por encima del sprite) y se activa/desactiva
+con `EventBus.creature_selected` / `creature_deselected`.
 
 **Métodos:** `set_selected(selected)`, `update_radius(new_radius)`.
 
@@ -418,8 +420,9 @@ movimiento, niveles, tasas, cerebro, retrato, relaciones) y acciones rápidas.
 
 `class_name SpawnPanel extends PanelContainer`
 
-**Exports:** `agent_scene: PackedScene`, `spawn_area_min = (100,100)`,
-`spawn_area_max = (1180,620)`.
+**Exports:** `agent_scene: PackedScene`, `spawn_area_min = (-560,-310)`,
+`spawn_area_max = (640,330)`. Se registra en el grupo `spawn_panel` y es instancia única
+de la escena.
 
 ### 7.6 `PauseMenu` — `ui/pause_menu.gd`
 
@@ -441,6 +444,33 @@ movimiento, niveles, tasas, cerebro, retrato, relaciones) y acciones rápidas.
 | `PortraitEditor` | `PanelContainer` | Editor de capas; señal `portrait_changed(data)`; `load_portrait(data)`, `get_portrait_data()`. |
 | `PortraitRenderer` | `Node2D` | Pila de `Sprite2D`; `apply_portrait(data)`, `refresh()`, `refresh_layer(name)`. |
 | `PortraitViewport` | `SubViewport` | 512×512 transparente; `apply_portrait(data)`, `refresh_layer(name)`. |
+
+### 7.10 `UiStyle` — `ui/ui_style.gd`
+
+`class_name UiStyle extends RefCounted` (solo constantes y métodos estáticos).
+
+**Tokens:** colores (`BG_PANEL`, `BG_PANEL_DEBUG`, `BG_PANEL_PAUSE`, `BG_ROW`,
+`BG_ROW_ACTIVE`, `BG_TRACK`, `BORDER`, `SEPARATOR`, `TEXT_TITLE`, `TEXT_PRIMARY`,
+`TEXT_MUTED`, `TEXT_DIM`, `SUCCESS`, `ERROR`, `WARNING`, `CRITICAL`, `ACCENT`,
+`DEBUG_ACCENT`, `SPAWN_ACCENT`, `LIST_ACCENT`, `PORTRAIT_ACCENT`, `PAIN`,
+`GENDER_MALE`, `GENDER_FEMALE`, `PARTNER`); tipografía (`FONT_TITLE`, `FONT_BODY`,
+`FONT_BODY_SMALL`, `FONT_SMALL`, `FONT_TINY`); medidas de panel, fila y botón.
+
+**Métodos:** `panel_style()`, `apply_panel()`, `row_style()`, `apply_margins()`,
+`separator()`, `title_label()`, `section_label()`, `body_label()`, `header()`,
+`style_button()`, `button()`, `primary_button()`, `icon_button()`, `close_button()`,
+`toggle_button()`, `show_status()`.
+
+### 7.11 `ConfirmDialog` — `ui/confirm_dialog.gd`
+
+`class_name ConfirmDialog extends CanvasLayer` (capa 110, `PROCESS_MODE_ALWAYS`).
+
+**Señales:** `confirmed`, `canceled`.
+
+**Propiedades:** `title_text`, `message_text`, `confirm_text`, `cancel_text`, `danger`.
+
+**Estático:** `ask(host, title, message, confirm_label = "Aceptar", is_danger = false)`
+crea y añade el modal. Esc lo cancela mediante `_input` y marca el evento como manejado.
 
 ---
 
@@ -465,18 +495,20 @@ imágenes de `assets/portrait/`.
 
 | Archivo | Líneas | `class_name` |
 |---|---:|---|
-| `ui/debug_panel.gd` | 787 | `DebugPanel` |
-| `ui/creature_inspector.gd` | 631 | `CreatureInspector` |
-| `agents/base_agent.gd` | 629 | `BaseAgent` |
-| `ui/portrait/portrait_editor.gd` | 471 | `PortraitEditor` |
-| `ui/spawn_panel.gd` | 441 | `SpawnPanel` |
+| `ui/debug_panel.gd` | 715 | `DebugPanel` |
+| `ui/creature_inspector.gd` | 558 | `CreatureInspector` |
+| `agents/base_agent.gd` | 636 | `BaseAgent` |
+| `ui/portrait/portrait_editor.gd` | 427 | `PortraitEditor` |
+| `ui/spawn_panel.gd` | 383 | `SpawnPanel` |
+| `ui/ui_style.gd` | 254 | `UiStyle` |
 | `autoloads/save_manager.gd` | 471 | — |
 | `agents/romance_controller.gd` | 326 | `RomanceController` |
-| `ui/pause_menu.gd` | 261 | `PauseMenu` |
-| `ui/creature_list_panel.gd` | 228 | `CreatureListPanel` |
+| `ui/pause_menu.gd` | 224 | `PauseMenu` |
+| `ui/creature_list_panel.gd` | 183 | `CreatureListPanel` |
+| `ui/confirm_dialog.gd` | 105 | `ConfirmDialog` |
 | `agents/social_memory.gd` | 182 | `SocialMemory` |
-| `main_world.tscn` | 159 | — |
-| `ui/event_log_panel.gd` | 148 | `EventLogPanel` |
+| `main_world.tscn` | 152 | — |
+| `ui/event_log_panel.gd` | 159 | `EventLogPanel` |
 | `agents/companion_controller.gd` | 152 | `CompanionController` |
 | `resources/action_selector.gd` | 139 | `ActionSelector` |
 | `agents/agent_particles.gd` | 136 | `AgentParticles` |
@@ -487,7 +519,7 @@ imágenes de `assets/portrait/`.
 | `objects/smart_object.gd` | 89 | `SmartObject` |
 | `resources/chemical_profile.gd` | 112 | `ChemicalProfile` |
 | `resources/brain_weights.gd` | 107 | `BrainWeights` |
-| `agents/selection_component.gd` | 72 | `SelectionComponent` |
+| `agents/selection_component.gd` | 73 | `SelectionComponent` |
 | `agents/particle_emitter.gd` | 71 | `ParticleEmitter` |
 | `agents/decision_maker.gd` | 69 | `DecisionMaker` |
 | `world/boundary.gd` | 66 | `Boundary` |
