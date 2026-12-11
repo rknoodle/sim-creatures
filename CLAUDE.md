@@ -35,17 +35,23 @@ está en `docs/README.md`. No repitas esa información.
   helpers de `ui/ui_style.gd` (`UiStyle.apply_panel`, `separator`, `section_label`,
   `button`, `close_button`, `show_status`...) en lugar de duplicar `StyleBoxFlat` inline.
   `project.godot` usa stretch `canvas_items` sobre 1920×1080.
+- **Solo texto en UI, eventos y documentación:** sin emojis ni glifos simbólicos
+  (flechas, cruces, marcas de verificación, signos de género, triángulos, etc.). Los
+  emojis se reservan para las partículas (`agents/agent_particles.gd`,
+  `resources/particle_config.gd`).
 - Paneles flotantes: añádelos a la raíz `UI` (nunca a un `MarginContainer`) y alterna
   visibilidad con `EventLogPanel._toggle_panel()`.
 - Confirmaciones: usa `ConfirmDialog.ask(...)` (`ui/confirm_dialog.gd`), no
   `ConfirmationDialog`: el nativo tiene borde de ventana y se puede redimensionar.
 - Comunicación por señales, grupos (`agents`, `world`, `main_camera`) y autoloads.
-  Eventos de jugador con `EventLog.push()`; depuración con `print()`.
+  Eventos con `EventLog.push(mensaje, categoría, crítico)` (categorías `social`,
+  `romance`, `system`, `debug`; `crítico` muestra además un aviso); depuración con
+  `print()`.
 - Sin `InputMap`: atajos por `keycode` (`F1`, `F2`, `Esc`).
 
 ## Trampas y reglas del proyecto
 
-- **Versiona los `.uid`** junto a cada script (47 en Git). No los borres, renombres ni
+- **Versiona los `.uid`** junto a cada script (44 en Git). No los borres, renombres ni
   edites a mano: Godot resuelve recursos y autoloads con ellos.
 - `.tscn`/`.tres`: edítalos con el editor; si lo haces a mano, conserva `uid`/
   `ext_resource` y verifica en headless. `project.godot` referencia autoloads y escena por UID.
@@ -53,10 +59,6 @@ está en `docs/README.md`. No repitas esa información.
   propósito). `assets/` es solo plantilla/placeholder. No propongas versionarlos.
 - `CLAUDE.md` **se versiona** (contexto operativo compartido). `docs/progreso.md` es local
   y está en `.gitignore`; no se versiona.
-- **No uses como referencia**: `agents/decision_maker.gd` (legado; el vigente es
-  `ActionSelector`), `debug/*_debug_overlay_(deprecated).gd`,
-  `debug/social_debug_overlay.gd`, `ui/inspector_anchor.gd`, `noxara.tres`. El `.tmp` de
-  la raíz es basura: no lo reutilices ni lo commitees.
 - **SaveManager/JSON:** agentes por nombre, `relationship` entero, retratos por índice de
   variante. Cambia campos de forma compatible (defaults). La carga funciona (formato v1,
   2026-12-10): usa `res://base_agent_template.tscn`, `BaseAgent.is_runtime_spawned`
@@ -68,9 +70,8 @@ está en `docs/README.md`. No repitas esa información.
 - **Jolt** es física 3D en un juego 2D: residual, no afecta. Igual D3D12.
 - `BaseAgent._validate_setup()` exige todos los nodos hijos: al añadir/quitar componentes
   actualiza `base_agent_template.tscn`, instancias y asserts.
-- Deuda de UI conocida (retratos con `UPDATE_ALWAYS`, edición unilateral de pareja en
-  Debug, slider de escala que no reajusta radios) en `docs/10-desarrollo-y-estado.md`; no
-  la arregles sin pedirlo.
+- Deuda de UI conocida (edición unilateral de pareja en Debug, slider de escala que no
+  reajusta radios) en `docs/10-desarrollo-y-estado.md`; no la arregles sin pedirlo.
 
 ## Flujo de trabajo
 
@@ -103,7 +104,4 @@ Para cambios triviales (typos, renombrar una variable) puedes saltar los pasos
 
 ## Dudas por resolver
 
-- ¿Se pueden eliminar `decision_maker.gd`, los overlays deprecados y el `.tmp`, o se
-  conservan por historial?
-- ¿El área de spawn de `SpawnPanel` fuera del `Boundary` es intencional?
 - ¿Jolt/D3D12 son configuración intencional o residuo que se puede limpiar?

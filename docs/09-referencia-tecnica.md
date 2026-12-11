@@ -196,15 +196,6 @@ Se autodestruye al cumplir `lifetime`; soporta modos emoji, textura y punto de c
 **Métodos:** `register_camera(camera)`, `try_grab_at(screen_pos)`,
 `drag_to(world_pos)`, `release()`.
 
-### 2.11 `DecisionMaker` — `agents/decision_maker.gd` (legado, sin uso)
-
-`class_name DecisionMaker extends Node`
-
-**Señales:** `target_selected(object, chemical)`, `no_target_found(chemical)`.
-**Exports:** `evaluation_interval = 2.0`, `critical_threshold = 60.0`.
-**Métodos:** `evaluate_now()`.
-
----
 
 ## 3. Componentes (`components/`)
 
@@ -379,8 +370,12 @@ Señales: `creature_selected(creature)`, `creature_deselected`.
 
 ### 6.2 `EventLog` — `autoloads/event_log.gd`
 
-`MAX_ENTRIES = 200`; `entries: Array[Dictionary]`; señal `entry_added(text, timestamp)`;
-métodos `push(message)`, `clear()`. También imprime en consola.
+`MAX_ENTRIES = 200`; `DEFAULT_CATEGORY = &"system"`; `entries: Array[Dictionary]` con
+`text`, `timestamp` y `category`. Señales: `entry_added(text, timestamp, category)` y
+`critical_event(text, category)`. Método
+`push(message, category = DEFAULT_CATEGORY, critical = false)`; `critical` emite además el
+aviso transitorio. También imprime en consola. Categorías: `social`, `romance`, `system`,
+`debug`.
 
 ### 6.3 `ObjectRegistry` — `autoloads/object_registry.gd`
 
@@ -405,12 +400,14 @@ cada frame. Sin señales propias.
 ### 7.2 `DebugPanel` — `ui/debug_panel.gd`
 
 `class_name DebugPanel extends PanelContainer`; F1; secciones desplegables (identidad,
-movimiento, niveles, tasas, cerebro, retrato, relaciones) y acciones rápidas.
+movimiento, niveles, tasas, cerebro, retrato, relaciones), acciones rápidas y refresco de
+solo lectura cada ~0,25 s (cabecera y edad).
 
 ### 7.3 `EventLogPanel` — `ui/event_log_panel.gd`
 
-`class_name EventLogPanel extends PanelContainer`; historial y botones que crean
-`DebugPanel`, `SpawnPanel` y `CreatureListPanel`.
+`class_name EventLogPanel extends PanelContainer`; historial con filtros por categoría
+(Todo/Social/Romance/Sistema/Debug), colores por categoría y plegado; botones que crean
+`DebugPanel`, `SpawnPanel`, `CreatureListPanel` y `ToastLayer`.
 
 ### 7.4 `CreatureListPanel` — `ui/creature_list_panel.gd`
 
@@ -426,12 +423,12 @@ de la escena.
 
 ### 7.6 `PauseMenu` — `ui/pause_menu.gd`
 
-`class_name PauseMenu extends CanvasLayer`; Esc; slots de guardado; reanudar/salir.
+`class_name PauseMenu extends CanvasLayer`; Esc; slots de guardado; sección plegable de
+controles; reanudar/salir.
 
-### 7.7 `EventLogAnchor` / `InspectorAnchor`
+### 7.7 `EventLogAnchor` — `ui/event_log_anchor.gd`
 
-`class_name EventLogAnchor extends MarginContainer` (ancla abajo-izquierda);
-`class_name InspectorAnchor extends MarginContainer` (ancla arriba-derecha, **sin uso**).
+`class_name EventLogAnchor extends MarginContainer` (ancla abajo-izquierda).
 
 ### 7.8 `ZoomIndicator` — `ui/zoom_indicator.gd`
 
@@ -443,7 +440,7 @@ de la escena.
 |---|---|---|
 | `PortraitEditor` | `PanelContainer` | Editor de capas; señal `portrait_changed(data)`; `load_portrait(data)`, `get_portrait_data()`. |
 | `PortraitRenderer` | `Node2D` | Pila de `Sprite2D`; `apply_portrait(data)`, `refresh()`, `refresh_layer(name)`. |
-| `PortraitViewport` | `SubViewport` | 512×512 transparente; `apply_portrait(data)`, `refresh_layer(name)`. |
+| `PortraitViewport` | `SubViewport` | 512×512 transparente, render bajo demanda (`UPDATE_ONCE`); `apply_portrait(data)`, `refresh_layer(name)`. |
 
 ### 7.10 `UiStyle` — `ui/ui_style.gd`
 
@@ -453,7 +450,9 @@ de la escena.
 `BG_ROW_ACTIVE`, `BG_TRACK`, `BORDER`, `SEPARATOR`, `TEXT_TITLE`, `TEXT_PRIMARY`,
 `TEXT_MUTED`, `TEXT_DIM`, `SUCCESS`, `ERROR`, `WARNING`, `CRITICAL`, `ACCENT`,
 `DEBUG_ACCENT`, `SPAWN_ACCENT`, `LIST_ACCENT`, `PORTRAIT_ACCENT`, `PAIN`,
-`GENDER_MALE`, `GENDER_FEMALE`, `PARTNER`); tipografía (`FONT_TITLE`, `FONT_BODY`,
+`GENDER_MALE`, `GENDER_FEMALE`, `PARTNER`, `CATEGORY_SOCIAL`, `CATEGORY_ROMANCE`,
+`CATEGORY_SYSTEM`, `CATEGORY_DEBUG`, `CATEGORY_COLORS`, `CATEGORY_LABELS`); tipografía
+(`FONT_TITLE`, `FONT_BODY`,
 `FONT_BODY_SMALL`, `FONT_SMALL`, `FONT_TINY`); medidas de panel, fila y botón.
 
 **Métodos:** `panel_style()`, `apply_panel()`, `row_style()`, `apply_margins()`,
@@ -472,6 +471,12 @@ de la escena.
 **Estático:** `ask(host, title, message, confirm_label = "Aceptar", is_danger = false)`
 crea y añade el modal. Esc lo cancela mediante `_input` y marca el evento como manejado.
 
+### 7.12 `ToastLayer` — `ui/toast_layer.gd`
+
+`class_name ToastLayer extends CanvasLayer` (capa 105, `PROCESS_MODE_ALWAYS`); muestra
+avisos transitorios de eventos críticos arriba al centro (~4 s, máximo 4 a la vez).
+Escucha `EventLog.critical_event`.
+
 ---
 
 ## 8. Escenas y recursos versionados
@@ -483,7 +488,6 @@ crea y añade el modal. Esc lo cancela mediante `_input` y marca el evento como 
 | `portrait_viewport.tscn` | escena | SubViewport + renderer (UID `4b2s3jio05em`). |
 | `resources/interaction_food.tres` | `InteractionDefinition` | Comer: 3 s, hambre −60, fatiga +5. |
 | `resources/interaction_sleep.tres` | `InteractionDefinition` | Dormir: 5 s, fatiga −70, soledad +5. |
-| `noxara.tres` | `PortraitData` | Sin referencias. |
 | `icon.svg` | textura | Icono del proyecto. |
 
 Recursos **no versionados** (en `.gitignore`): `_resources/*.tres`, `_sprites/*` y las
@@ -506,6 +510,7 @@ imágenes de `assets/portrait/`.
 | `ui/pause_menu.gd` | 224 | `PauseMenu` |
 | `ui/creature_list_panel.gd` | 183 | `CreatureListPanel` |
 | `ui/confirm_dialog.gd` | 105 | `ConfirmDialog` |
+| `ui/toast_layer.gd` | 71 | `ToastLayer` |
 | `agents/social_memory.gd` | 182 | `SocialMemory` |
 | `main_world.tscn` | 152 | — |
 | `ui/event_log_panel.gd` | 159 | `EventLogPanel` |
@@ -521,7 +526,6 @@ imágenes de `assets/portrait/`.
 | `resources/brain_weights.gd` | 107 | `BrainWeights` |
 | `agents/selection_component.gd` | 73 | `SelectionComponent` |
 | `agents/particle_emitter.gd` | 71 | `ParticleEmitter` |
-| `agents/decision_maker.gd` | 69 | `DecisionMaker` |
 | `world/boundary.gd` | 66 | `Boundary` |
 | `ui/portrait/portrait_renderer.gd` | 61 | `PortraitRenderer` |
 | `agents/agent_portrait.gd` | 62 | `AgentPortrait` |
@@ -537,12 +541,8 @@ imágenes de `assets/portrait/`.
 | `resources/particle_config.gd` | 30 | `ParticleConfig` |
 | `ui/portrait/portrait_viewport.gd` | 27 | `PortraitViewport` |
 | `ui/event_log_anchor.gd` | 17 | `EventLogAnchor` |
-| `ui/inspector_anchor.gd` | 18 | `InspectorAnchor` |
 | `resources/portrait_layer_data.gd` | 18 | `PortraitLayerData` |
 | `objects/food_bowl.gd` | 19 | `FoodBowl` |
 | `ui/zoom_indicator.gd` | 20 | `ZoomIndicator` |
-| `debug/agent_debug_overlay_(deprecated).gd` | 21 | `AgentDebugOverlay` |
 | `autoloads/event_log.gd` | 24 | — |
-| `debug/brain_debug_overlay_(deprecated).gd` | 35 | `BrainDebugOverlay` |
-| `debug/social_debug_overlay.gd` | 40 | `SocialDebugOverlay` |
 | `autoloads/event_bus.gd` | 8 | — |

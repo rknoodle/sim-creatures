@@ -19,12 +19,12 @@ No hay un "guion" fijo: el comportamiento emerge de estos químicos, del aprendi
 ## Sistemas principales
 
 - **Químicos y refuerzo** (`resources/`): `ChemicalProfile` guarda los niveles; `BrainWeights` es una tabla de pesos acción↔químico que se ajusta con `ReinforcementSystem` comparando el estado antes/después de cada acción (si el químico bajó, refuerza; si no, penaliza).
-- **Selección de acciones** (`agents/decision_maker.gd`, `resources/action_selector.gd`): dos versiones del "selector de acciones" (`action_selector.gd` parece ser la más nueva e híbrida, ver nota abajo).
+- **Selección de acciones** (`resources/action_selector.gd`): selector híbrido por niveles de prioridad.
 - **Objetos interactivos** (`objects/smart_object.gd`, `food_bowl.gd`): objetos del mundo con una `InteractionDefinition` que define cuánto alivian cada químico. Se registran solos en el singleton `ObjectRegistry`, que los agentes consultan para encontrar el más cercano disponible.
 - **Vida social** (`agents/social_memory.gd`, `social_sensor.gd`, `romance_controller.gd`, `companion_controller.gd`): cada agente recuerda a quién conoció, su afinidad y su relación (Desconocido → Conocido → Amigo → Pareja). El cortejo, el vínculo de pareja, el apareamiento y hasta el "acompañamiento" entre parejas (ir juntos a resolver una necesidad) están modelados como componentes separados.
 - **Ciclo de vida**: las criaturas nacen con una `IdentityData` (nombre generado al azar, género, especie, edad) y pasan de juvenil a adulta, momento en el que se activa la líbido.
 - **Autoloads / singletons** (`autoloads/`): `EventBus` (señales globales de selección), `EventLog` (registro de eventos del mundo, se ve en la UI), `ObjectRegistry` (búsqueda de objetos por químico), `SaveManager` (guardado/carga en JSON con reconciliación de relaciones sociales), `AgentDragger` (agarrar y mover agentes con clic derecho, para depuración).
-- **UI/Debug** (`ui/`, `debug/`): inspector de criatura (barras de químicos, relación con otros), panel de debug (F1) para editar químicos en vivo, y overlays de depuración (algunos ya marcados como deprecados).
+- **UI/Debug** (`ui/`): inspector de criatura (barras de químicos, relación con otros) y panel de debug (F1) para editar químicos en vivo.
 
 ## Estructura de carpetas
 
@@ -33,7 +33,6 @@ agents/       Componentes que forman a un agente: BaseAgent, memoria social, cor
               sensor social, acompañamiento de pareja, selección por clic, arrastre.
 autoloads/    Singletons globales (bus de eventos, log, registro de objetos, guardado).
 components/   Componentes reutilizables más genéricos (deambular, monitor de químicos).
-debug/        Overlays de depuración (algunos deprecados).
 objects/      Objetos interactivos del mundo (SmartObject y ejemplos como FoodBowl).
 resources/    Resources de datos/lógica: perfil químico, pesos del cerebro, identidad,
               definición de interacción, selector de acciones, refuerzo, partículas.
@@ -55,7 +54,6 @@ Archivos sueltos en la raíz: `main_world.tscn`/`.gd` (escena principal, con dos
 
 - Prototipo temprano, pensado como ejercicio de aprendizaje de Godot/GDScript.
 - El movimiento y la física son en **2D** (`CharacterBody2D`, `Area2D`, `NavigationAgent2D`), aunque `project.godot` tiene configurado el backend de físicas Jolt (normalmente usado en 3D) — probablemente configuración por defecto sin limpiar.
-- Hay overlays y un `decision_maker.gd` que parecen versiones anteriores de lógica que después se reemplazó por `action_selector.gd` (selector híbrido con niveles de prioridad); falta confirmar/limpiar cuál está realmente en uso desde la escena.
 - La reproducción llega hasta "concepción" (`mating_ready`); la genética/herencia de las crías está marcada como módulo futuro (ver comentario en `main_world.gd`).
 
 ## Requisitos

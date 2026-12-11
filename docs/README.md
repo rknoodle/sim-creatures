@@ -4,8 +4,8 @@ Documentación técnica del proyecto **sim-creatures**: un prototipo de simulaci
 artificial en **Godot 4.7** donde criaturas autónomas gestionan necesidades fisiológicas,
 aprenden asociaciones simples, se socializan, cortejan, forman parejas y se reproducen.
 
-> Estado documentado: **10 de diciembre de 2026**, rama `claude-test`, commit `0bcdf56`
-> más cambios locales (carga v1 y revisión de UI). La documentación describe el código
+> Estado documentado: **11 de diciembre de 2026**, rama `claude-test`, más cambios
+> locales (limpieza de legado y UI fase 3). La documentación describe el código
 > tal cual está; incluye una sección de
 > [problemas conocidos](10-desarrollo-y-estado.md#6-problemas-conocidos-y-deuda-técnica)
 > con la deuda técnica pendiente.
@@ -44,7 +44,8 @@ aprenden asociaciones simples, se socializan, cortejan, forman parejas y se repr
   incluyendo químicos y tasas, identidad y sprite, `BrainWeights`, `move_speed`, memoria
   social y retratos.
 - **Presentación:** retratos compuestos por capas PNG (10 capas) renderizados en un
-  `SubViewport` de 512×512; todos los paneles de UI se construyen por código.
+  `SubViewport` de 512×512 con render bajo demanda; historial filtrable con avisos
+  críticos; todos los paneles de UI se construyen por código.
 
 ## Estructura del repositorio
 
@@ -53,13 +54,11 @@ sim-creatures/
 ├── main_world.tscn / .gd        Escena y script del mundo principal
 ├── base_agent_template.tscn     Plantilla de criatura (todos sus componentes)
 ├── portrait_viewport.tscn       SubViewport reutilizable para retratos
-├── noxara.tres                  PortraitData suelto (no referenciado)
 ├── project.godot                Configuración, autoloads, capas, renderer
 ├── agents/                      BaseAgent y componentes de comportamiento social
 ├── autoloads/                   Singletons: EventBus, EventLog, ObjectRegistry,
 │                                SaveManager, AgentDragger
 ├── components/                  Componentes genéricos: WanderController, ChemicalMonitor
-├── debug/                       Overlays de depuración (2 deprecados, 1 en uso potencial)
 ├── objects/                     SmartObject base y FoodBowl
 ├── resources/                   Resources y componente de lógica: ChemicalProfile,
 │                                BrainWeights, ActionSelector, ReinforcementSystem,
@@ -68,6 +67,7 @@ sim-creatures/
 ├── ui/                          Paneles de interfaz construidos por código
 │   ├── ui_style.gd              Tokens y helpers visuales compartidos (UiStyle)
 │   ├── confirm_dialog.gd        Modal de confirmación propio (ConfirmDialog)
+│   ├── toast_layer.gd           Avisos transitorios de eventos críticos
 │   └── portrait/                Editor, renderer y viewport de retratos
 ├── world/                       Boundary (paredes/fondo) y FreeCamera
 ├── assets/portrait/             10 carpetas de capas PNG (imágenes fuera de Git)

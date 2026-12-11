@@ -99,7 +99,7 @@ IdentityData.portrait (PortraitData)
 AgentPortrait (Node del agente)
         │ apply(data)
         ▼
-PortraitViewport (SubViewport 512×512, transparente, UPDATE_ALWAYS)
+PortraitViewport (SubViewport 512×512, transparente, UPDATE_ONCE)
         │
         ▼
 PortraitRenderer (Node2D)
@@ -128,8 +128,9 @@ Sprite2D del agente (sobrescribe cualquier sprite_texture previo)
 
 ### 2.2 `PortraitViewport`
 
-`SubViewport` de 512×512, fondo transparente y `render_target_update_mode = ALWAYS`.
-Expone `apply_portrait(data)` y `refresh_layer(name)` delegando en el renderer.
+`SubViewport` de 512×512, fondo transparente y `render_target_update_mode = ONCE`: el
+retrato es estático, así que se renderiza solo al aplicar cambios. `apply_portrait(data)`
+y `refresh_layer(name)` delegan en el renderer y vuelven a pedir un render.
 `portrait_viewport.tscn` empaqueta viewport + renderer y se instancia dentro de cada
 agente.
 
@@ -144,7 +145,11 @@ agente.
   3. asigna `viewport.get_texture()` al `Sprite2D` del padre;
   4. calcula la escala `57 / (512 × body_scale)` para compensar el `scale` del nodo raíz;
   5. pone `centered = true`;
-  6. actualiza el radio de `SelectionComponent` a `57 × 0.5 = 28,5` px.
+  6. actualiza el radio de `SelectionComponent` a `28,5 / body_scale` unidades locales y
+   el grosor de línea a `2,0 / body_scale`, para que el anillo mida siempre 57 px de
+   diámetro y 2 px de grosor en pantalla sea cual sea la escala; además lo desplaza al
+   centro del contenido opaco del retrato (útil si el arte no está centrado en el
+   lienzo 512×512).
 - `refresh_layer(name)` refresca una capa y vuelve a aplicar la textura.
 
 > `IdentityData.sprite_texture` también puede asignar una textura al `Sprite2D` en
@@ -163,13 +168,13 @@ Distribución:
   - Vista previa de 180×180 que muestra la textura del `SubViewport` 512×512.
   - Instrucción: arrastrar la vista previa mueve la **capa activa**; el movimiento se
     escala por `512 / 180`.
-  - Botón “↺ Centrar capa activa”.
-  - “🎲 Aleatorio”: elige una variante aleatoria por capa, color aleatorio y offset 0.
-  - “🗑 Limpiar todo”: quita texturas y colores, deja todo visible.
+  - Botón “Centrar capa activa”.
+  - “Aleatorio”: elige una variante aleatoria por capa, color aleatorio y offset 0.
+  - “Limpiar todo”: quita texturas y colores, deja todo visible.
 - **Columna derecha**
   - Lista de capas en orden **inverso** (primero las de delante).
   - Por capa: checkbox de visibilidad, nombre que la marca como activa, fila de
-    miniaturas de variantes (incluye “✕ Ninguno”) y selector de color HSV con reset.
+    miniaturas de variantes (incluye “Ninguno”) y selector de color HSV con reset.
   - Vínculos de color puntuales:
     - `ear` ↔ `head` (“Mismo color que la Cabeza”);
     - `hair_front` ↔ `hair_back`;
@@ -185,9 +190,9 @@ La capa activa se resalta con un fondo azulado. El editor permite capas sin text
 
 `DebugPanel` ofrece:
 
-- **💾 Guardar retrato como .tres** → `FileDialog` de guardado sobre `res://`, nombre
+- **Guardar retrato (.tres)** → `FileDialog` de guardado sobre `res://`, nombre
   sugerido `<nombre>_portrait.tres`, `ResourceSaver.save(portrait, path)`.
-- **📂 Cargar retrato desde .tres** → `FileDialog` de apertura, valida que sea
+- **Cargar retrato (.tres)** → `FileDialog` de apertura, valida que sea
   `PortraitData`, lo asigna a `identity.portrait`, refresca el editor y el agente.
 
 ### 4.2 En la partida (`SaveManager`)
@@ -221,8 +226,6 @@ Limitaciones:
 - `_resources/kri_portrait.tres` y `_resources/noe_portrait.tres`: retratos completos de
   los agentes de la escena principal (fuera de Git).
 - `_resources/agent_02_portrait.tres`: retrato vacío (placeholder).
-- `noxara.tres` (raíz): `PortraitData` suelto, **sin referencias** en el proyecto; parece
-  un recurso de prueba.
 
 ## 6. Cómo añadir una capa nueva
 
@@ -236,8 +239,8 @@ Limitaciones:
 
 ## 7. Rendimiento y notas
 
-- Cada agente instancia su propio `SubViewport` 512×512 con `UPDATE_ALWAYS`; el coste
-  crece con el número de criaturas. Como el retrato es estático, podría bajarse a
-  `UPDATE_ONCE` tras aplicar cambios.
+- Cada agente instancia su propio `SubViewport` 512×512, pero usa `UPDATE_ONCE`: solo
+  renderiza cuando cambia el retrato (carga, edición o creación). El preview del editor
+  funciona igual.
 - Las texturas de 512×512 se escalan a 57 px en pantalla; el filtro es linear.
 - No hay animación de parpadeo/expresiones ni capas condicionales por estado.

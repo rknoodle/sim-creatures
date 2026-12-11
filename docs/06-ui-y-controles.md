@@ -56,7 +56,7 @@ cualquier zona del fondo, incluida la cabecera.
 
 Secciones:
 
-- **Cabecera:** nombre, símbolo de género (♂ azul / ♀ rosa) y botón ✕.
+- **Cabecera:** nombre, etiqueta de género (Macho azul / Hembra rosa) y botón Cerrar.
 - **Identidad:** especie, edad (`Adulto`/`Juvenil` y segundos acumulados), pareja actual.
 - **Estado:** estado de la máquina (`Vagando`, `Desplazándose`, `Interactuando`,
   `Yendo a cortejar`, `Cortejando...`, `Apareándose`, `Socializando`) y texto de cortejo.
@@ -64,17 +64,17 @@ Secciones:
   (OK), amarillo (≥ 40), rojo (≥ 70). El dolor usa rosa.
 - **Relaciones (desplegable):** número de contactos; lista ordenada por afinidad con
   nombre, etiqueta de relación (Desconocido/Conocido/Amigo/Pareja), barra de afinidad
-  (−100…100) y valor numérico. Se reconstruye si cambia el conjunto de contactos **o su
+  (-100 a 100) y valor numérico. Se reconstruye si cambia el conjunto de contactos **o su
   orden** por afinidad; al cambiar de criatura, el desplegable se cierra.
 
-Se refresca cada `_process`; si el agente seleccionado se libera, se oculta. El botón ✕
+Se refresca cada `_process`; si el agente seleccionado se libera, se oculta. El botón Cerrar
 emite `EventBus.creature_deselected`. La selección se resalta en el mundo con un anillo
 blanco (`SelectionComponent`).
 
 ### 3.2 `DebugPanel` (`ui/debug_panel.gd`)
 
 Panel de edición en vivo. Se crea al arrancar (oculto) junto al resto de paneles
-flotantes y se añade a la raíz `UI`; el botón 🛠 y **F1** alternan su visibilidad desde
+flotantes y se añade a la raíz `UI`; el botón Debug y **F1** alternan su visibilidad desde
 el primer clic. Ancho mínimo 300 px, scroll de 520 px, arrastrable. Al deseleccionar una
 criatura se oculta.
 
@@ -82,14 +82,14 @@ Secciones desplegables:
 
 | Sección | Controles |
 |---|---|
-| 👤 **Identidad** | Nombre y especie (`LineEdit`), género, escala corporal (0,5–2,0), edad adulta (10–300 s), multiplicador de velocidad de cortejo (1,0–3,0), edad actual (solo lectura). |
-| 🏃 **Movimiento** | Velocidad 10–300 px/s. |
-| 🧪 **Niveles químicos** | Sliders 0–100 de hambre, cansancio, soledad, dolor y líbido. |
-| ⏱ **Tasas químicas** | Sliders −3…5 para `hunger_rate`, `fatigue_rate`, `pain_rate`, `libido_rate`, `loneliness_isolated_rate`, `loneliness_accompanied_rate`. |
-| 🧠 **Cerebro (pesos)** | Sliders −1…1 para `eat/sleep/wander × hunger/fatigue/loneliness/pain` y botón de reset a valores por defecto. |
-| 🎨 **Retrato** | `PortraitEditor` embebido + guardar/cargar `.tres`. |
-| 🤝 **Relaciones** | Por contacto: slider de afinidad, selector de relación, botón ↺ de reset. Al elegir `Pareja`, vincula `bonded_partner` (solo en el agente seleccionado). |
-| Acciones rápidas | “Llenar todo”, “Vaciar todo”, “→ Adulto” (fuerza madurez y activa líbido). |
+| **Identidad** | Nombre y especie (`LineEdit`), género, escala corporal (0,5–2,0), edad adulta (10–300 s), multiplicador de velocidad de cortejo (1,0–3,0), edad actual (solo lectura). |
+| **Movimiento** | Velocidad 10–300 px/s. |
+| **Niveles químicos** | Sliders 0–100 de hambre, cansancio, soledad, dolor y líbido. |
+| **Tasas químicas** | Sliders de -3 a 5 para `hunger_rate`, `fatigue_rate`, `pain_rate`, `libido_rate`, `loneliness_isolated_rate`, `loneliness_accompanied_rate`. |
+| **Cerebro (pesos)** | Sliders de -1 a 1 para `eat/sleep/wander` con `hunger/fatigue/loneliness/pain` y botón de reset a valores por defecto. |
+| **Retrato** | `PortraitEditor` embebido + guardar/cargar `.tres`. |
+| **Relaciones** | Por contacto: slider de afinidad, selector de relación, botón Reset. Al elegir `Pareja`, vincula `bonded_partner` (solo en el agente seleccionado). |
+| Acciones rápidas | “Llenar todo”, “Vaciar todo”, “Forzar adulto” (fuerza madurez y activa líbido). |
 
 Detalles:
 
@@ -101,32 +101,42 @@ Detalles:
 - El reset de cerebro reemplaza `weights` por una copia de un `BrainWeights` nuevo.
 - El selector de relación `PARTNER` no actualiza la memoria ni el `bonded_partner` del
   otro agente; es una edición unilateral para depuración.
+- El panel refresca cada ~0,25 s los campos de solo lectura (cabecera y edad actual); no
+  toca los sliders mientras se editan.
 
 ### 3.3 `EventLogPanel` (`ui/event_log_panel.gd`)
 
 Historial de eventos en la esquina inferior izquierda. Muestra entradas
-`[hh:mm:ss] texto`, con auto-scroll y un máximo de 200 etiquetas visibles.
+`[hh:mm:ss] texto`, coloreadas según su categoría (`social`, `romance`, `system`,
+`debug`), con auto-scroll y un máximo de 200 etiquetas visibles.
 
-Cabecera con tres botones (con tooltip) que alternan paneles flotantes:
+Cabecera:
 
-| Botón | Panel | Posición inicial |
-|---|---|---|
-| 🛠 Debug | `DebugPanel` (creado al arrancar) | `(16, 16)` |
-| ＋ Criatura | `SpawnPanel` de la escena (grupo `spawn_panel`) | `(350, 16)` |
-| 📋 Lista | `CreatureListPanel` (creado al arrancar) | `(640, 16)` |
+- Botón **Ocultar/Mostrar** para plegar la lista.
+- Botones (en fila con salto automático) que alternan paneles flotantes:
 
-Se suscribe a `EventLog.entry_added` y rellena las entradas existentes al crearse. Los
-paneles se añaden a la raíz `UI` y se elevan al mostrarse, para que no queden debajo de
-otros paneles flotantes.
+  | Botón | Panel | Posición inicial |
+  |---|---|---|
+  | Debug | `DebugPanel` (creado al arrancar) | `(16, 16)` |
+  | Crear criatura | `SpawnPanel` de la escena (grupo `spawn_panel`) | `(350, 16)` |
+  | Lista | `CreatureListPanel` (creado al arrancar) | `(640, 16)` |
+
+- Filtros **Todo / Social / Romance / Sistema / Debug**: al elegir uno se reconstruye la
+  lista solo con esa categoría y el botón activo se resalta.
+
+Se suscribe a `EventLog.entry_added` (texto, hora y categoría) y rellena las entradas
+existentes al crearse. También crea el `ToastLayer` de avisos críticos. Los paneles se
+añaden a la raíz `UI` y se elevan al mostrarse, para que no queden debajo de otros paneles
+flotantes.
 
 ### 3.4 `CreatureListPanel` (`ui/creature_list_panel.gd`)
 
-Lista flotante de criaturas. Se crea con el botón 📋 (que la muestra) y, una vez creada,
+Lista flotante de criaturas. Se crea con el botón Lista (que la muestra) y, una vez creada,
 **F2** alterna su visibilidad. Ancho mínimo 200 px, scroll de 300 px.
 
 - Contador `(n)` en la cabecera.
-- Una fila por agente del grupo `"agents"`: icono de género, nombre, especie · etapa,
-  botón **→** (seleccionar) y botón 🗑 (eliminar).
+- Una fila por agente del grupo `"agents"`: etiqueta de género (Macho/Hembra), nombre,
+  especie - etapa, botón **Seleccionar** y botón **Eliminar**.
 - Escucha `node_added`/`node_removed` para refrescarse mientras está visible.
 - Eliminar abre un `ConfirmDialog` (modal propio); al confirmar emite
   `creature_deselected`, hace `queue_free()` y refresca al frame siguiente.
@@ -140,13 +150,13 @@ Campos:
 
 - **Apariencia:** vista previa 48×48, botón “Cargar imagen…” (`FileDialog` sobre `res://`,
   imágenes PNG/JPG/WebP/SVG) y “Quitar textura”.
-- **Identidad:** nombre + botón 🎲 (nombre aleatorio), género, especie, tamaño
+- **Identidad:** nombre + botón Aleatorio, género, especie, tamaño
   (0,5–2,0), casilla “Iniciar como adulto”.
 - **Químicos iniciales:** hambre, cansancio, dolor y soledad (0–100). La líbido no se
   configura aquí.
 - **Retrato:** sección desplegable con `PortraitEditor` (se inicializa con un
   `PortraitData.new()`).
-- **＋ Crear criatura.**
+- **Crear criatura.**
 
 Al crear:
 
@@ -163,8 +173,8 @@ Al crear:
    formulario: nombre/género/tamaño aleatorios, especie “Human”, químicos a 0, textura y
    retrato limpios.
 
-El área por defecto es **(−560, −310)–(640, 330)**, dentro del `Boundary`
-((−600, −350)–(680, 370)).
+El área por defecto es **(-560, -310) a (640, 330)**, dentro del `Boundary`
+((-600, -350) a (680, 370)).
 
 ### 3.6 `PauseMenu` (`ui/pause_menu.gd`)
 
@@ -176,11 +186,14 @@ lista de slots y botones:
 
 - **Cargar** un slot (`SaveManager.load_game`, esperado con `await`); si va bien, cierra el
   menú.
-- **↺** sobrescribir el slot con la partida actual.
-- **✕** eliminar el slot (pide confirmación con `ConfirmDialog`).
-- **+ Guardar como nueva partida**: genera `save_<unix>` y un nombre legible con la fecha.
+- **Sobrescribir** el slot con la partida actual.
+- **Eliminar** el slot (pide confirmación con `ConfirmDialog`).
+- **Guardar como nueva partida**: genera `save_<unix>` y un nombre legible con la fecha.
+- **Mostrar/Ocultar controles**: sección plegable con los atajos (F1, F2, Esc, clic,
+  arrastre, cámara, zoom y mover paneles).
 - **Salir del juego** (`get_tree().quit()`, pide confirmación con `ConfirmDialog`).
-- Etiqueta de estado ✓/✗ que se limpia sola a los ~3 s; plural correcto en el conteo.
+- Etiqueta de estado con color (verde/rojo) que se limpia sola a los ~3 s; plural correcto
+  en el conteo.
 
 Se refresca al abrirse y cuando `SaveManager` emite `slots_refreshed`.
 
@@ -189,10 +202,17 @@ Se refresca al abrirse y cuando `SaveManager` emite `slots_refreshed`.
 `Label` en la esquina inferior derecha. Se conecta a `zoom_changed` de la cámara del grupo
 `"main_camera"` y muestra el porcentaje de zoom (100 % por defecto).
 
+### 3.8 `ToastLayer` (`ui/toast_layer.gd`)
+
+Capa de avisos transitorios (capa 105) para eventos críticos: pareja formada, concepción,
+rechazo de cortejo, nueva criatura y partida cargada. Escucha `EventLog.critical_event`,
+muestra el texto arriba al centro con el color de su categoría durante ~4 s y mantiene
+como máximo 4 avisos simultáneos. Se crea desde `EventLogPanel` al arrancar.
+
 ## 4. Creación dinámica y paneles
 
 - Hay **una sola instancia** de `SpawnPanel`, declarada en la escena bajo `UI` y
-  registrada en el grupo `spawn_panel`. El botón “＋ Criatura” la alterna.
+  registrada en el grupo `spawn_panel`. El botón “Crear criatura” la alterna.
 - `DebugPanel` y `CreatureListPanel` se crean al arrancar (ocultos) y se añaden a la raíz
   `UI` en diferido. Los tres paneles se ocultan y reutilizan; no se destruyen.
 - `CreatureInspector` se recoloca arriba a la derecha tras un frame y al redimensionar la
@@ -205,11 +225,12 @@ No hay `Theme` de proyecto. Los paneles se siguen construyendo por código con o
 inline, pero los valores viven en `UiStyle` (`class_name UiStyle extends RefCounted`):
 
 - **Tokens:** colores de panel/fila/texto/estado, géneros, pareja, dolor, acentos por
-  herramienta (debug, spawn, lista, retrato); tamaños de fuente y botón; radios y márgenes.
+  herramienta (debug, spawn, lista, retrato) y colores/etiquetas de las categorías del
+  historial (`CATEGORY_*`); tamaños de fuente y botón; radios y márgenes.
 - **Helpers:** `panel_style()`, `apply_panel()`, `row_style()`, `apply_margins()`,
   `separator()`, `title_label()`, `section_label()`, `body_label()`, `header()`,
   `button()`, `primary_button()`, `icon_button()`, `close_button()`, `toggle_button()` y
-  `show_status()` (estado ✓/✗ con limpieza automática).
+  `show_status()` (estado con color y limpieza automática).
 - Los botones tienen estilos `normal`/`hover`/`pressed`/`focus` coherentes.
 
 ### 5.1 Modales de confirmación

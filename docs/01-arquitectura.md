@@ -87,9 +87,9 @@ Observaciones:
 - `NavigationRegion2D` define un único polígono convexo que cubre el área jugable.
 - `main_world.gd` conecta señales de ambos agentes, registra la cámara en
   `AgentDragger` tras un frame y expone `on_mating_ready()` al grupo `"world"`.
-- El `SpawnPanel` presente en la escena queda oculto en `_ready()` y no tiene botón que
-  lo muestre; el botón "＋ Criatura" del historial crea **otra** instancia. Ver
-  [UI y controles](06-ui-y-controles.md#4-creación-dinámica-y-rarezas).
+- El `SpawnPanel` presente en la escena queda oculto en `_ready()` y se alterna desde el
+  botón "Crear criatura" del historial (una sola instancia, grupo `spawn_panel`). Ver
+  [UI y controles](06-ui-y-controles.md#4-creación-dinámica-y-paneles).
 
 ## 4. Plantilla de criatura (`base_agent_template.tscn`)
 
@@ -209,8 +209,7 @@ Detalle completo en [Sistema social](04-sistema-social.md).
   `assets/portrait/**/*.png` también se ignoran (solo se versionan las carpetas con
   `.gitkeep`).
 - **Recursos versionados:** `resources/interaction_food.tres` y
-  `resources/interaction_sleep.tres`, `noxara.tres` (sin referencias), y la escena
-  principal.
+  `resources/interaction_sleep.tres`, y la escena principal.
 
 ## 9. Configuración del proyecto (`project.godot`)
 

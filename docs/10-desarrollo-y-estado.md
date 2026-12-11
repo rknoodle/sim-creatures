@@ -158,10 +158,9 @@ Ninguno pendiente.
 5. ~~**Lista de relaciones del inspector puede desincronizarse.**~~ **Resuelto
    (2026-12-10).** Se reconstruye cuando cambia el conjunto o el orden por afinidad, y el
    desplegable se cierra al cambiar de criatura.
-6. **`SubViewport` de retrato siempre activo.**
-   Cada agente tiene un `SubViewport` 512×512 con `UPDATE_ALWAYS`
-   (`ui/portrait/portrait_viewport.gd:15`), aunque el retrato sea estático. Coste O(nº de
-   agentes).
+6. ~~**`SubViewport` de retrato siempre activo.**~~ **Resuelto (2026-12-11).** Los
+   viewports de agente y el preview del editor usan `UPDATE_ONCE` y re-renderizan solo al
+   cambiar.
 7. **Edición unilateral de pareja en debug.**
    Elegir `Pareja` en el `DebugPanel` solo actualiza el agente seleccionado; no crea el
    vínculo recíproco ni actualiza la memoria del otro (`ui/debug_panel.gd:754-769`).
@@ -172,12 +171,6 @@ Ninguno pendiente.
 ### Bajos (limpieza)
 
 9. **Código y recursos sin uso:**
-   - `agents/decision_maker.gd` (selector antiguo, no instanciado).
-   - `ui/inspector_anchor.gd` (ningún nodo lo usa).
-   - `debug/agent_debug_overlay_(deprecated).gd`, `debug/brain_debug_overlay_(deprecated).gd`
-     y `debug/social_debug_overlay.gd` (ninguno está en escenas).
-   - `noxara.tres` (raíz, sin referencias).
-   - `base_agent_template.tscn1406859347.tmp` (archivo temporal).
    - Señales nunca emitidas: `courtship_attempt_started`, `partner_found`, `partner_lost`,
      `libido_critical`.
    - Exports sin uso: `bonding_affinity_rate`, `bonding_relief_rate`,
@@ -188,7 +181,7 @@ Ninguno pendiente.
      `BaseAgent._on_creature_selected()`.
 10. ~~**`SpawnPanel` duplicado en la escena.**~~ **Resuelto (2026-12-10).** Hay una sola
     instancia en la escena (grupo `spawn_panel`) y el botón del historial la alterna.
-11. ~~**El primer clic en 🛠 no muestra el panel de debug.**~~ **Resuelto (2026-12-10).**
+11. ~~**El primer clic en Debug no muestra el panel de debug.**~~ **Resuelto (2026-12-10).**
     Debug y Lista se crean al arrancar (ocultos); el botón alterna visibilidad desde el
     primer clic y F1/F2 funcionan desde el inicio.
 12. **`Libido` sin monitor de umbral.**
@@ -224,11 +217,13 @@ Ninguno pendiente.
 - **Genética y descendencia:** la concepción (`mating_ready`) está implementada, pero no
   se crean crías. `main_world.gd` imprime “listo para genética”; falta herencia de
   identidad, químicos, cerebro y retrato.
-- **Limpieza:** eliminar código muerto (ver §6.9) y el `.tmp`.
+- ~~**Limpieza:** eliminar código muerto y el `.tmp`.~~ **Hecho (2026-12-11):**
+  eliminados `decision_maker.gd`, los overlays deprecados, `inspector_anchor.gd`,
+  `noxara.tres` y el `.tmp`.
 - **Persistencia del mundo:** objetos (reservas), estado de la máquina de estados y
   flags como `_libido_active` / `_is_isolated`.
 - **Muerte/vejez:** no existen; podrían añadirse etapas y causas.
-- **Rendimiento de retratos:** renderizado bajo demanda.
+- ~~**Rendimiento de retratos:** renderizado bajo demanda.~~ **Hecho (2026-12-11).**
 - **Tests:** no hay ninguno; los sistemas con lógica pura (`BrainWeights`,
   `ChemicalProfile`, `SocialMemory`, `ActionSnapshot`) son los candidatos más sencillos
   para pruebas unitarias.
@@ -242,12 +237,12 @@ Al no haber tests, la verificación es manual:
 1. Abrir el proyecto en Godot 4.7 y ejecutar `main_world.tscn`.
 2. Comprobar que Kri y Noe deambulan, comen del pan y duermen en la cama (con
    `_resources`/`_sprites` presentes).
-3. UI: F1/F2 funcionan desde el primer frame; 🛠 abre Debug al primer clic; los paneles
+3. UI: F1/F2 funcionan desde el primer frame; Debug abre el panel al primer clic; los paneles
    aparecen en posiciones distintas; el inspector se recoloca al redimensionar; al
    seleccionar una criatura se ve el anillo de selección.
 4. Seleccionar una criatura (clic o F2) e inspeccionar químicos/relaciones; cambiar de
    criatura y comprobar que el desplegable de relaciones se cierra y no se desincroniza.
-5. Crear una criatura desde ＋ Criatura: debe aparecer dentro del `Boundary`; el estado
+5. Crear una criatura desde Crear criatura: debe aparecer dentro del `Boundary`; el estado
    de confirmación se limpia solo y el formulario se resetea.
 6. Forzar estados desde `DebugPanel` (F1): subir libido y afinidad para probar cortejo y
    apareamiento.
@@ -257,3 +252,8 @@ Al no haber tests, la verificación es manual:
 8. Probar borrar criatura, borrar partida y salir: deben pedir confirmación.
 9. Revisar el historial de eventos (esquina inferior izquierda) para seguir el flujo y
    probar el escalado redimensionando o maximizando la ventana.
+10. Probar los filtros del historial (Todo/Social/Romance/Sistema/Debug), el plegado y
+    los colores por categoría; comprobar los avisos críticos arriba al centro.
+11. Abrir la sección Controles del menú de pausa y comprobar la lista de atajos.
+12. Crear, cargar y editar retratos y comprobar que siguen renderizándose con
+    `UPDATE_ONCE`; el panel Debug debe refrescar cabecera y edad sin pisar los sliders.

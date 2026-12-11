@@ -7,7 +7,6 @@ Este documento cubre el ciclo **químicos → decisión → acción → refuerzo
 - `resources/action_selector.gd` — selector híbrido por prioridades.
 - `resources/brain_weights.gd` — matriz de pesos asociativos.
 - `resources/reinforcement_system.gd` + `resources/action_snapshot.gd` — aprendizaje.
-- `agents/decision_maker.gd` — versión antigua, **no usada**.
 
 ## 1. `ChemicalProfile`
 
@@ -206,13 +205,3 @@ tenerlo en cuenta al depurar pesos.
 - No hay decaimiento (`forgetting`) ni exploración (ε-greedy): los pesos solo se mueven
   con refuerzo o edición manual.
 
-## 8. `DecisionMaker` (legado, no usado)
-
-`agents/decision_maker.gd` implementa un selector anterior y más simple:
-
-- evalúa cada 2 s (configurable), umbral crítico 60;
-- busca el químico más alto y el objeto más cercano vía `ObjectRegistry`;
-- emite `target_selected(object, chemical)` o `no_target_found(chemical)`.
-
-**No está referenciado** por ninguna escena ni script (verificado con búsqueda en el
-repositorio). Fue reemplazado por `ActionSelector`; puede eliminarse o archivarse.

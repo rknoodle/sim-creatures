@@ -206,8 +206,8 @@ afinidad += 10 en ambos (directo, sin cooldown)
 
 ¿ambos con pain < 30, hunger < 30, fatigue < 30
   y rand < 0.35?
-   ├─ sí → mating_ready   → EventLog "🥚 ... concibieron descendencia"
-   └─ no → mating_pleasure → EventLog "✨ ... se aparearon por placer"
+   ├─ sí → mating_ready   → EventLog "... concibieron descendencia"
+   └─ no → mating_pleasure → EventLog "... se aparearon por placer"
 
 end_bonding() en ambos
 ```
