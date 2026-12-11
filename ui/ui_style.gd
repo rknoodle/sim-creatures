@@ -38,6 +38,26 @@ const GENDER_MALE     := Color(0.45, 0.65, 1.0)
 const GENDER_FEMALE   := Color(1.0, 0.55, 0.75)
 const PARTNER         := Color(1.0, 0.60, 0.75)
 
+# Categorías del historial de eventos
+const CATEGORY_SOCIAL  := Color(0.60, 0.78, 1.0)
+const CATEGORY_ROMANCE := PARTNER
+const CATEGORY_SYSTEM  := Color(0.78, 0.78, 0.62)
+const CATEGORY_DEBUG   := DEBUG_ACCENT
+
+const CATEGORY_COLORS: Dictionary = {
+	&"social": CATEGORY_SOCIAL,
+	&"romance": CATEGORY_ROMANCE,
+	&"system": CATEGORY_SYSTEM,
+	&"debug": CATEGORY_DEBUG,
+}
+
+const CATEGORY_LABELS: Dictionary = {
+	&"social": "Social",
+	&"romance": "Romance",
+	&"system": "Sistema",
+	&"debug": "Debug",
+}
+
 # ─── Medidas ──────────────────────────────────────────────────────────────────
 const FONT_TITLE      := 16
 const FONT_BODY       := 12
@@ -213,7 +233,10 @@ static func icon_button(text: String, tooltip: String = "", size: int = ICON_BUT
 
 
 static func close_button(tooltip: String = "Cerrar panel") -> Button:
-	var btn := icon_button("✕", tooltip)
+	var btn := button("Cerrar")
+	btn.tooltip_text = tooltip
+	btn.custom_minimum_size.y = ICON_BUTTON_SIZE
+	btn.add_theme_font_size_override("font_size", FONT_SMALL)
 	btn.add_theme_color_override("font_color", TEXT_MUTED)
 	btn.add_theme_color_override("font_hover_color", TEXT_TITLE)
 	return btn
@@ -232,14 +255,14 @@ static func toggle_button(text: String, color: Color = TEXT_MUTED) -> Button:
 
 # ─── Feedback ─────────────────────────────────────────────────────────────────
 
-## Muestra un estado con ✓/✗ y lo limpia automáticamente tras unos segundos.
+## Muestra un estado con color (verde/rojo) y lo limpia automáticamente tras unos segundos.
 static func show_status(
 	label: Label,
 	text: String,
 	ok: bool,
 	duration: float = STATUS_SECONDS
 ) -> void:
-	label.text = ("✓ " if ok else "✗ ") + text
+	label.text = text
 	label.add_theme_color_override("font_color", SUCCESS if ok else ERROR)
 
 	var tree := label.get_tree()

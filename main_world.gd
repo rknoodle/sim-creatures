@@ -22,14 +22,14 @@ func _connect_agent_signals(agent: BaseAgent) -> void:
 
 
 func on_mating_ready(parent_a: BaseAgent, parent_b: BaseAgent) -> void:
-	print("[Apareamiento confirmado] %s + %s — listo para genética" % [
+	print("[Apareamiento confirmado] %s + %s - listo para genética" % [
 		parent_a.identity.creature_name,
 		parent_b.identity.creature_name
 	])
 
 
 func _on_agent_hunger_critical(level: float, agent: BaseAgent) -> void:
-	print("¡HAMBRE CRÍTICA! %s — Nivel: %.1f" % [agent.identity.creature_name, level])
+	print("¡HAMBRE CRÍTICA! %s - Nivel: %.1f" % [agent.identity.creature_name, level])
 
 
 func _on_chemical_normalized(chem_name: StringName, agent: BaseAgent) -> void:

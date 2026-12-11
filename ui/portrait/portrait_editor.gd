@@ -93,7 +93,7 @@ func _build_preview() -> Control:
 	_preview_viewport = SubViewport.new()
 	_preview_viewport.size = Vector2i(512, 512)
 	_preview_viewport.transparent_bg = true
-	_preview_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_preview_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 	_preview_renderer = PortraitRenderer.new()
 	_preview_viewport.add_child(_preview_renderer)
@@ -126,7 +126,7 @@ func _build_offset_controls() -> VBoxContainer:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(hint)
 
-	var reset_offset_btn := UiStyle.button("↺ Centrar capa activa")
+	var reset_offset_btn := UiStyle.button("Centrar capa activa")
 	reset_offset_btn.pressed.connect(_on_reset_offset_pressed)
 	vbox.add_child(reset_offset_btn)
 
@@ -137,11 +137,11 @@ func _build_quick_actions() -> VBoxContainer:
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 4)
 
-	var randomize_btn := UiStyle.button("🎲 Aleatorio")
+	var randomize_btn := UiStyle.button("Aleatorio")
 	randomize_btn.pressed.connect(_on_randomize_pressed)
 	vbox.add_child(randomize_btn)
 
-	var clear_btn := UiStyle.button("🗑 Limpiar todo")
+	var clear_btn := UiStyle.button("Limpiar todo")
 	clear_btn.pressed.connect(_on_clear_pressed)
 	vbox.add_child(clear_btn)
 
@@ -240,7 +240,10 @@ func _build_layer_row(layer_name: StringName) -> PanelContainer:
 	color_picker_btn.get_picker().color_mode = ColorPicker.MODE_HSV
 	color_row.add_child(color_picker_btn)
 
-	var reset_color_btn := UiStyle.icon_button("↺", "Resetear color a blanco", 24)
+	var reset_color_btn := UiStyle.button("Reset")
+	reset_color_btn.tooltip_text = "Resetear color a blanco"
+	reset_color_btn.custom_minimum_size = Vector2(52.0, 24.0)
+	reset_color_btn.add_theme_font_size_override("font_size", UiStyle.FONT_SMALL)
 	reset_color_btn.pressed.connect(func() -> void:
 		color_picker_btn.color = Color.WHITE
 		_on_layer_color_changed(layer_name, Color.WHITE)
@@ -260,10 +263,15 @@ func _build_layer_row(layer_name: StringName) -> PanelContainer:
 
 
 func _build_variant_button(tex: Texture2D, layer_name: StringName) -> Button:
-	var btn := UiStyle.icon_button("✕", "Ninguno" if tex == null else "Variante", 44)
-	btn.custom_minimum_size = Vector2(44.0, 44.0)
-
-	if tex != null:
+	var btn: Button
+	if tex == null:
+		btn = UiStyle.button("Ninguno")
+		btn.tooltip_text = "Ninguno"
+		btn.custom_minimum_size = Vector2(68.0, 44.0)
+		btn.add_theme_font_size_override("font_size", UiStyle.FONT_SMALL)
+	else:
+		btn = UiStyle.icon_button("", "Variante", 44)
+		btn.custom_minimum_size = Vector2(44.0, 44.0)
 		var icon_rect := TextureRect.new()
 		icon_rect.texture      = tex
 		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -271,8 +279,6 @@ func _build_variant_button(tex: Texture2D, layer_name: StringName) -> Button:
 		icon_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 		icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		btn.add_child(icon_rect)
-	else:
-		btn.text = "✕"
 
 	btn.pressed.connect(func() -> void:
 		_on_layer_texture_selected(layer_name, tex)
@@ -288,7 +294,7 @@ func _on_layer_texture_selected(layer_name: StringName, tex: Texture2D) -> void:
 	if _portrait_data == null:
 		return
 	_portrait_data.get_layer(layer_name).texture = tex
-	_preview_renderer.refresh_layer(layer_name)
+	_refresh_preview_layer(layer_name)
 	portrait_changed.emit(_portrait_data)
 
 
@@ -296,7 +302,7 @@ func _on_layer_color_changed(layer_name: StringName, color: Color) -> void:
 	if _portrait_data == null:
 		return
 	_portrait_data.get_layer(layer_name).color = color
-	_preview_renderer.refresh_layer(layer_name)
+	_refresh_preview_layer(layer_name)
 	portrait_changed.emit(_portrait_data)
 
 
@@ -304,7 +310,7 @@ func _on_layer_visible_toggled(layer_name: StringName, visible_state: bool) -> v
 	if _portrait_data == null:
 		return
 	_portrait_data.get_layer(layer_name).visible = visible_state
-	_preview_renderer.refresh_layer(layer_name)
+	_refresh_preview_layer(layer_name)
 	portrait_changed.emit(_portrait_data)
 
 
@@ -327,7 +333,7 @@ func _on_preview_gui_input(event: InputEvent) -> void:
 		var delta: Vector2 = (event.position - _drag_start_mouse) * scale_factor
 		var new_offset: Vector2 = _drag_start_offset + delta
 		_portrait_data.get_layer(_active_layer).offset = new_offset
-		_preview_renderer.refresh_layer(_active_layer)
+		_refresh_preview_layer(_active_layer)
 		portrait_changed.emit(_portrait_data)
 
 
@@ -389,6 +395,19 @@ func _highlight_active_row() -> void:
 func _refresh_preview() -> void:
 	if _preview_renderer != null and _portrait_data != null:
 		_preview_renderer.apply_portrait(_portrait_data)
+		_request_preview_update()
+
+
+func _refresh_preview_layer(layer_name: StringName) -> void:
+	if _preview_renderer != null:
+		_preview_renderer.refresh_layer(layer_name)
+		_request_preview_update()
+
+
+## El preview es estático: se renderiza solo cuando cambia.
+func _request_preview_update() -> void:
+	if _preview_viewport != null:
+		_preview_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _refresh_all_controls() -> void:
@@ -419,7 +438,7 @@ func _build_link_color_check(
 		var picker := controls.get("color_picker_btn") as ColorPickerButton
 		if picker != null:
 			picker.color = source_color
-		_preview_renderer.refresh_layer(layer_name)
+		_refresh_preview_layer(layer_name)
 		portrait_changed.emit(_portrait_data)
 		# Desactivar el check tras aplicar (es una acción puntual, no un vínculo continuo)
 		check.button_pressed = false

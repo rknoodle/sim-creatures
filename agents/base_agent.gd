@@ -332,9 +332,9 @@ func _connect_signals() -> void:
 	_romance_node.courtship_failed.connect(_on_courtship_resolved)
 	_romance_node.bonding_completed.connect(
 		func(partner: BaseAgent) -> void:
-			EventLog.push("💑 %s y %s son pareja" % [
+			EventLog.push("%s y %s son pareja" % [
 				identity.creature_name, partner.identity.creature_name
-			])
+			], &"romance", true)
 	)
 	_romance_node.mating_pleasure.connect(_on_mating_finished)
 	_romance_node.mating_ready.connect(
@@ -430,7 +430,7 @@ func _apply_socializing_movement() -> void:
 				_social_target._particles.emit_socialize()  # [NUEVO] en ambos
 			EventLog.push("%s y %s socializaron" % [
 				identity.creature_name, _social_target.identity.creature_name
-			])
+			], &"social")
 			_social_target = null
 			_return_to_wander()
 		return
@@ -557,7 +557,7 @@ func _on_courtship_target_chosen(target: BaseAgent) -> void:
 		identity.creature_name,
 		target.identity.creature_name,
 		"persigue" if _romance_node.is_pursuer else "espera",
-	])
+	], &"romance")
 
 func _on_courtship_attempt_started(_target: BaseAgent) -> void:
 	pass  # El estado ya lo maneja _apply_courting_movement al llegar al radio
@@ -580,11 +580,11 @@ func _on_mating_triggered() -> void:
 	_wander.stop()
 	_companion.is_assisting = false  # Cancelar acompañamiento activo si lo había
 
-	EventLog.push("💞 %s busca a %s para aparearse" % [
+	EventLog.push("%s busca a %s para aparearse" % [
 		identity.creature_name,
 		_romance_node.bonded_partner.identity.creature_name \
 		if _romance_node.bonded_partner != null else "?"
-	])
+	], &"romance")
 
 func _apply_courting_active() -> void:
 	if _courtship_target == null or not is_instance_valid(_courtship_target):

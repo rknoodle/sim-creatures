@@ -80,7 +80,7 @@ func save_game(slot_id: String, display_name: String = "") -> bool:
 	file.close()
 	game_saved.emit(slot_id)
 	slots_refreshed.emit()
-	EventLog.push("Partida guardada en '%s' (%d criaturas)" % [final_display_name, agents.size()])
+	EventLog.push("Partida guardada en '%s' (%d criaturas)" % [final_display_name, agents.size()], &"system")
 	return true
 
 
@@ -118,7 +118,7 @@ func load_game(slot_id: String) -> bool:
 
 	var display_name: String = save_data.get("meta", {}).get("display_name", slot_id)
 	game_loaded.emit(slot_id)
-	EventLog.push("Partida '%s' cargada" % display_name)
+	EventLog.push("Partida '%s' cargada" % display_name, &"system", true)
 	return true
 
 
@@ -230,7 +230,7 @@ func delete_save(slot_id: String) -> bool:
 		return false
 	save_deleted.emit(slot_id)
 	slots_refreshed.emit()
-	EventLog.push("Partida '%s' eliminada" % slot_id)
+	EventLog.push("Partida '%s' eliminada" % slot_id, &"system")
 	return true
 
 
@@ -269,7 +269,7 @@ func _read_slot_metadata(slot_id: String) -> Dictionary:
 	return {
 		"slot_id":          slot_id,
 		"display_name":     meta.get("display_name", slot_id),
-		"saved_at_readable": meta.get("saved_at_readable", "—"),
+		"saved_at_readable": meta.get("saved_at_readable", "-"),
 		"saved_at_unix":    meta.get("saved_at_unix", 0),
 		"agent_count":      int(meta.get("agent_count", 0)),
 	}

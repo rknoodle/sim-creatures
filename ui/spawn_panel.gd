@@ -1,6 +1,6 @@
 # spawn_panel.gd
 # Panel flotante y arrastrable para crear nuevas criaturas.
-# Se abre desde el botón «＋ Criatura» del historial.
+# Se abre desde el botón «Crear criatura» del historial.
 class_name SpawnPanel
 extends PanelContainer
 
@@ -150,7 +150,10 @@ func _build_identity_section() -> VBoxContainer:
 	_name_input.placeholder_text = "Nombre..."
 	_name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_row.add_child(_name_input)
-	var rnd_btn := UiStyle.icon_button("🎲", "Nombre aleatorio")
+	var rnd_btn := UiStyle.button("Aleatorio")
+	rnd_btn.tooltip_text = "Nombre aleatorio"
+	rnd_btn.custom_minimum_size = Vector2(80.0, 28.0)
+	rnd_btn.add_theme_font_size_override("font_size", UiStyle.FONT_SMALL)
 	rnd_btn.pressed.connect(_randomize_name)
 	name_row.add_child(rnd_btn)
 	vbox.add_child(_labeled_row("Nombre", name_row))
@@ -237,7 +240,7 @@ func _build_chemicals_section() -> VBoxContainer:
 
 
 func _build_spawn_button() -> Button:
-	var btn := UiStyle.primary_button("＋ Crear criatura")
+	var btn := UiStyle.primary_button("Crear criatura")
 	btn.pressed.connect(_on_spawn_pressed)
 	return btn
 
@@ -354,7 +357,7 @@ func _on_spawn_pressed() -> void:
 	new_agent.chemical_profile.set_level(&"loneliness", _loneliness_slider.value)
 
 	_show_status("%s creado" % id.creature_name, true)
-	EventLog.push("Nueva criatura: %s" % id.display())
+	EventLog.push("Nueva criatura: %s" % id.display(), &"system", true)
 	_reset_form()
 
 
@@ -366,7 +369,7 @@ func _build_portrait_section() -> VBoxContainer:
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 5)
 
-	var toggle_btn := UiStyle.toggle_button("▸ 🎨 Retrato", UiStyle.TEXT_MUTED)
+	var toggle_btn := UiStyle.toggle_button("Mostrar retrato", UiStyle.TEXT_MUTED)
 	toggle_btn.tooltip_text = "Mostrar u ocultar el editor de retrato"
 	vbox.add_child(toggle_btn)
 
@@ -377,7 +380,7 @@ func _build_portrait_section() -> VBoxContainer:
 
 	toggle_btn.pressed.connect(func() -> void:
 		_portrait_editor.visible = not _portrait_editor.visible
-		toggle_btn.text = ("▾ " if _portrait_editor.visible else "▸ ") + "🎨 Retrato"
+		toggle_btn.text = "Ocultar retrato" if _portrait_editor.visible else "Mostrar retrato"
 	)
 
 	return vbox

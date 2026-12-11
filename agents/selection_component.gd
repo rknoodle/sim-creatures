@@ -53,14 +53,16 @@ func _build_indicator() -> Node2D:
 extends Node2D
 var radius: float = 18.0
 var color: Color = Color(1, 1, 1, 0.35)
+var line_width: float = 2.0
 func _draw() -> void:
-	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 32, color, 2.0)
+	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 32, color, line_width)
 """
 	script.reload()
 	n.set_script(script)
 	# Pasar parámetros después de asignar script
 	n.set("radius", indicator_radius)
 	n.set("color", indicator_color)
+	n.set("line_width", 2.0)
 	return n
 
 ## Actualiza el radio del colisionador de selección.
@@ -71,3 +73,15 @@ func update_radius(new_radius: float) -> void:
 		(col.shape as CircleShape2D).radius = new_radius
 	if _indicator != null:
 		_indicator.set("radius", new_radius)
+
+
+## Desplaza el anillo visual para centrarlo en el contenido del retrato.
+func set_indicator_offset(offset: Vector2) -> void:
+	if _indicator != null:
+		_indicator.position = offset
+
+
+## Ajusta el grosor local del anillo (se compensa con el scale del agente).
+func set_indicator_line_width(width: float) -> void:
+	if _indicator != null:
+		_indicator.set("line_width", width)

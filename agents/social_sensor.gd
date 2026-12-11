@@ -63,7 +63,7 @@ func _on_area_entered(area: Area2D) -> void:
 	if is_new:
 		EventLog.push("%s conoció a %s" % [
 			_agent.identity.creature_name, other.identity.creature_name
-		])
+		], &"social")
 
 	if _romance.is_courting and _romance.current_partner == null:
 		if other.romance.is_courting and other.identity.gender != _agent.identity.gender:

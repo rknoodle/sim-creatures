@@ -175,21 +175,21 @@ func _resolve_courtship() -> void:
 		_memory.adjust_affinity_direct(target_id, affinity_on_success)
 		target.memory.adjust_affinity_direct(my_id, affinity_on_success)
 		courtship_succeeded.emit(target)
-		EventLog.push("💕 %s y %s (cortejo exitoso +%.0f afinidad)" % [
+		EventLog.push("%s y %s (cortejo exitoso +%.0f afinidad)" % [
 			_agent.identity.creature_name,
 			target.identity.creature_name,
 			affinity_on_success,
-		])
+		], &"romance")
 		_check_partner_promotion(target)
 	else:
 		_memory.adjust_affinity_direct(target_id, affinity_on_failure)
 		target.memory.adjust_affinity_direct(my_id, affinity_on_failure)
 		courtship_failed.emit(target)
-		EventLog.push("💔 %s rechazó a %s (cortejo fallido %.0f afinidad)" % [
+		EventLog.push("%s rechazó a %s (cortejo fallido %.0f afinidad)" % [
 			target.identity.creature_name,
 			_agent.identity.creature_name,
 			affinity_on_failure,
-		])
+		], &"romance", true)
 
 	# Cooldown post-cortejo para evitar cortejo inmediato de nuevo
 	_memory.start_affinity_cooldown(target_id)
@@ -251,14 +251,14 @@ func _trigger_mating() -> void:
 
 	if _check_reproduction_conditions(partner):
 		mating_ready.emit(_agent, partner)
-		EventLog.push("🥚 %s y %s concibieron descendencia" % [
+		EventLog.push("%s y %s concibieron descendencia" % [
 			_agent.identity.creature_name, partner.identity.creature_name
-		])
+		], &"romance", true)
 	else:
 		mating_pleasure.emit(_agent, partner)
-		EventLog.push("✨ %s y %s se aparearon por placer" % [
+		EventLog.push("%s y %s se aparearon por placer" % [
 			_agent.identity.creature_name, partner.identity.creature_name
-		])
+		], &"romance")
 
 	# Terminar bonding en ambos DESPUÉS de aplicar todos los efectos
 	end_bonding()

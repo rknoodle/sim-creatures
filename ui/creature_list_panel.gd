@@ -105,12 +105,12 @@ func _build_agent_row(agent: BaseAgent) -> PanelContainer:
 	hbox.add_theme_constant_override("separation", 6)
 	row.add_child(hbox)
 
-	# Icono de género
+	# Género
 	var is_male: bool = agent.identity.gender == IdentityData.Gender.MALE
 	var gender_lbl := UiStyle.title_label(
-		"♂" if is_male else "♀",
+		"Macho" if is_male else "Hembra",
 		UiStyle.GENDER_MALE if is_male else UiStyle.GENDER_FEMALE,
-		UiStyle.FONT_TITLE
+		UiStyle.FONT_TINY
 	)
 	gender_lbl.tooltip_text = "Macho" if is_male else "Hembra"
 	hbox.add_child(gender_lbl)
@@ -126,7 +126,7 @@ func _build_agent_row(agent: BaseAgent) -> PanelContainer:
 	info.add_child(name_lbl)
 
 	var species_lbl := UiStyle.body_label(
-		"%s · %s" % [
+		"%s - %s" % [
 			agent.identity.species,
 			"Adulto" if agent._age_stage == BaseAgent.AgeStage.ADULT else "Juvenil"
 		],
@@ -139,14 +139,18 @@ func _build_agent_row(agent: BaseAgent) -> PanelContainer:
 	hbox.add_child(info)
 
 	# Botón seleccionar
-	var select_btn := UiStyle.icon_button("→", "Seleccionar")
+	var select_btn := UiStyle.button("Seleccionar")
+	select_btn.custom_minimum_size = Vector2(84.0, 24.0)
+	select_btn.add_theme_font_size_override("font_size", UiStyle.FONT_SMALL)
 	select_btn.pressed.connect(func() -> void:
 		EventBus.creature_selected.emit(agent)
 	)
 	hbox.add_child(select_btn)
 
 	# Botón eliminar
-	var delete_btn := UiStyle.icon_button("🗑", "Eliminar criatura")
+	var delete_btn := UiStyle.button("Eliminar")
+	delete_btn.custom_minimum_size = Vector2(68.0, 24.0)
+	delete_btn.add_theme_font_size_override("font_size", UiStyle.FONT_SMALL)
 	delete_btn.add_theme_color_override("font_color", UiStyle.ERROR)
 	delete_btn.pressed.connect(func() -> void:
 		_on_delete_agent(agent)
@@ -170,7 +174,7 @@ func _on_delete_agent(agent: BaseAgent) -> void:
 func _delete_agent_now(agent: BaseAgent) -> void:
 	if not is_instance_valid(agent):
 		return
-	EventLog.push("Criatura eliminada: %s" % agent.identity.creature_name)
+	EventLog.push("Criatura eliminada: %s" % agent.identity.creature_name, &"system")
 	EventBus.creature_deselected.emit()
 	agent.queue_free()
 	await get_tree().process_frame

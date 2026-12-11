@@ -85,9 +85,12 @@ func _build_ui() -> void:
 	_slot_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_slot_list)
 
-	_btn_new_save = UiStyle.button("+ Guardar como nueva partida")
+	_btn_new_save = UiStyle.button("Guardar como nueva partida")
 	_btn_new_save.pressed.connect(_on_new_save_pressed)
 	root.add_child(_btn_new_save)
+
+	root.add_child(UiStyle.separator())
+	_build_controls_section(root)
 
 	root.add_child(UiStyle.separator())
 
@@ -101,6 +104,42 @@ func _build_ui() -> void:
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(_status_label)
+
+
+func _build_controls_section(parent: VBoxContainer) -> void:
+	var toggle_btn := UiStyle.toggle_button("Mostrar controles", UiStyle.TEXT_MUTED)
+	parent.add_child(toggle_btn)
+
+	var content := VBoxContainer.new()
+	content.visible = false
+	parent.add_child(content)
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 3)
+	content.add_child(grid)
+
+	var controls: Array[Array] = [
+		["F1", "Panel de depuración"],
+		["F2", "Lista de criaturas"],
+		["Esc", "Menú de pausa"],
+		["Clic izquierdo", "Seleccionar criatura"],
+		["Clic sostenido", "Arrastrar criatura"],
+		["Clic derecho + arrastrar", "Mover cámara"],
+		["Rueda del ratón", "Zoom"],
+		["Arrastrar paneles", "Mover paneles flotantes"],
+	]
+	for row: Array in controls:
+		var key_lbl := UiStyle.body_label(row[0], UiStyle.FONT_SMALL, UiStyle.TEXT_TITLE)
+		key_lbl.custom_minimum_size = Vector2(130.0, 0.0)
+		grid.add_child(key_lbl)
+		grid.add_child(UiStyle.body_label(row[1], UiStyle.FONT_SMALL, UiStyle.TEXT_MUTED))
+
+	toggle_btn.pressed.connect(func() -> void:
+		content.visible = not content.visible
+		toggle_btn.text = "Ocultar controles" if content.visible else "Mostrar controles"
+	)
 
 
 # ─── Lista dinámica de slots ───────────────────────────────────────────────────
@@ -141,7 +180,7 @@ func _build_slot_row(slot: Dictionary) -> PanelContainer:
 	var count: int = int(slot["agent_count"])
 	var count_text: String = "1 criatura" if count == 1 else "%d criaturas" % count
 	var meta_lbl := UiStyle.body_label(
-		"%s · %s" % [slot["saved_at_readable"], count_text],
+		"%s - %s" % [slot["saved_at_readable"], count_text],
 		UiStyle.FONT_SMALL,
 		UiStyle.TEXT_MUTED
 	)
@@ -150,17 +189,24 @@ func _build_slot_row(slot: Dictionary) -> PanelContainer:
 	hbox.add_child(info_vbox)
 
 	var btn_load := UiStyle.button("Cargar")
-	btn_load.custom_minimum_size = Vector2(64.0, UiStyle.BUTTON_HEIGHT)
+	btn_load.custom_minimum_size = Vector2(64.0, 24.0)
+	btn_load.add_theme_font_size_override("font_size", UiStyle.FONT_SMALL)
 	btn_load.pressed.connect(_on_load_pressed.bind(slot["slot_id"], slot["display_name"]))
 	hbox.add_child(btn_load)
 
-	var btn_overwrite := UiStyle.icon_button("↺", "Sobrescribir con la partida actual")
+	var btn_overwrite := UiStyle.button("Sobrescribir")
+	btn_overwrite.tooltip_text = "Sobrescribir con la partida actual"
+	btn_overwrite.custom_minimum_size = Vector2(88.0, 24.0)
+	btn_overwrite.add_theme_font_size_override("font_size", UiStyle.FONT_SMALL)
 	btn_overwrite.pressed.connect(
 		_on_overwrite_pressed.bind(slot["slot_id"], slot["display_name"])
 	)
 	hbox.add_child(btn_overwrite)
 
-	var btn_delete := UiStyle.icon_button("✕", "Eliminar esta partida")
+	var btn_delete := UiStyle.button("Eliminar")
+	btn_delete.tooltip_text = "Eliminar esta partida"
+	btn_delete.custom_minimum_size = Vector2(68.0, 24.0)
+	btn_delete.add_theme_font_size_override("font_size", UiStyle.FONT_SMALL)
 	btn_delete.add_theme_color_override("font_color", UiStyle.ERROR)
 	btn_delete.pressed.connect(
 		_on_delete_pressed.bind(slot["slot_id"], slot["display_name"])

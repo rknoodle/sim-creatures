@@ -43,6 +43,7 @@ var _drag_offset: Vector2 = Vector2.ZERO
 var _portrait_editor: PortraitEditor = null
 var _relations_vbox: VBoxContainer = null
 
+var _refresh_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -59,12 +60,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			visible = not visible
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _selected_agent == null or not visible:
 		return
 	if not is_instance_valid(_selected_agent):
 		hide()
 		return
+	_refresh_timer += delta
+	if _refresh_timer < 0.25:
+		return
+	_refresh_timer = 0.0
 	_refresh_read_only_fields()
 
 
@@ -104,7 +109,7 @@ func _build_ui() -> void:
 	scroll.add_child(root)
 
 	# Header
-	var header := UiStyle.header("🛠 DEBUG", UiStyle.DEBUG_ACCENT)
+	var header := UiStyle.header("DEBUG", UiStyle.DEBUG_ACCENT)
 	var close_btn := UiStyle.close_button()
 	close_btn.pressed.connect(func() -> void: hide())
 	header.add_child(close_btn)
@@ -118,13 +123,13 @@ func _build_ui() -> void:
 	root.add_child(UiStyle.separator())
 
 	# Secciones desplegables
-	root.add_child(_build_section("identity",   "👤 Identidad",         _build_identity_content()))
-	root.add_child(_build_section("movement",   "🏃 Movimiento",        _build_movement_content()))
-	root.add_child(_build_section("chem_vals",  "🧪 Niveles químicos",  _build_chem_values_content()))
-	root.add_child(_build_section("chem_rates", "⏱ Tasas químicas",    _build_chem_rates_content()))
-	root.add_child(_build_section("brain",      "🧠 Cerebro (pesos)",   _build_brain_content()))
-	root.add_child(_build_section("portrait", "🎨 Retrato", _build_portrait_editor_content()))
-	root.add_child(_build_section("relations", "🤝 Relaciones", _build_relations_content()))
+	root.add_child(_build_section("identity",   "Identidad",         _build_identity_content()))
+	root.add_child(_build_section("movement",   "Movimiento",        _build_movement_content()))
+	root.add_child(_build_section("chem_vals",  "Niveles químicos",  _build_chem_values_content()))
+	root.add_child(_build_section("chem_rates", "Tasas químicas",    _build_chem_rates_content()))
+	root.add_child(_build_section("brain",      "Cerebro (pesos)",   _build_brain_content()))
+	root.add_child(_build_section("portrait", "Retrato", _build_portrait_editor_content()))
+	root.add_child(_build_section("relations", "Relaciones", _build_relations_content()))
 
 	root.add_child(UiStyle.separator())
 	root.add_child(_build_quick_actions())
@@ -134,7 +139,7 @@ func _build_section(id: StringName, label: String, content: VBoxContainer) -> VB
 	var wrapper := VBoxContainer.new()
 	wrapper.add_theme_constant_override("separation", 4)
 
-	var toggle_btn := UiStyle.toggle_button("▸ " + label, UiStyle.DEBUG_ACCENT)
+	var toggle_btn := UiStyle.toggle_button("Mostrar " + label, UiStyle.DEBUG_ACCENT)
 	wrapper.add_child(toggle_btn)
 
 	content.visible = false
@@ -142,7 +147,7 @@ func _build_section(id: StringName, label: String, content: VBoxContainer) -> VB
 
 	toggle_btn.pressed.connect(func() -> void:
 		content.visible = not content.visible
-		toggle_btn.text = ("▾ " if content.visible else "▸ ") + label
+		toggle_btn.text = ("Ocultar " if content.visible else "Mostrar ") + label
 	)
 
 	_sections[id] = {"btn": toggle_btn, "container": content}
@@ -221,7 +226,7 @@ func _build_identity_content() -> VBoxContainer:
 
 	# Start Age (solo lectura)
 	_age_timer_label = Label.new()
-	_age_timer_label.text = "— s"
+	_age_timer_label.text = "- s"
 	_age_timer_label.add_theme_font_size_override("font_size", 11)
 	_age_timer_label.add_theme_color_override("font_color", Color(0.80, 0.80, 0.85))
 	vbox.add_child(_labeled_control("Edad actual (s) [lectura]", _age_timer_label))
@@ -329,7 +334,7 @@ func _build_brain_content() -> VBoxContainer:
 			vbox.add_child(UiStyle.separator())
 
 	# Botón reset
-	var reset_btn := UiStyle.button("↺ Resetear pesos a valores por defecto")
+	var reset_btn := UiStyle.button("Resetear pesos a valores por defecto")
 	reset_btn.pressed.connect(_on_brain_reset_pressed)
 	vbox.add_child(reset_btn)
 
@@ -363,7 +368,7 @@ func _build_quick_actions() -> VBoxContainer:
 	)
 	btn_row.add_child(btn_empty)
 
-	var btn_adult := _make_btn("→ Adulto")
+	var btn_adult := _make_btn("Forzar adulto")
 	btn_adult.pressed.connect(_on_force_adult_pressed)
 	btn_row.add_child(btn_adult)
 
@@ -419,6 +424,9 @@ func _make_btn(text: String) -> Button:
 # ─── Actualización ────────────────────────────────────────────────────────────
 
 func _refresh_read_only_fields() -> void:
+	if _selected_agent == null:
+		return
+	_agent_header_label.text = "Editando: %s" % _selected_agent.identity.creature_name
 	if _age_timer_label != null:
 		_age_timer_label.text = "%.1f s" % _selected_agent._age_timer
 
@@ -477,6 +485,7 @@ func _populate_sliders_from_agent() -> void:
 
 func _on_creature_selected(creature: BaseAgent) -> void:
 	_selected_agent = creature
+	_refresh_timer = 0.0
 	_agent_header_label.text = "Editando: %s" % creature.identity.creature_name
 	_populate_sliders_from_agent()
 
@@ -501,7 +510,7 @@ func _on_force_adult_pressed() -> void:
 	_selected_agent._age_stage = BaseAgent.AgeStage.ADULT
 	_selected_agent._age_timer = _selected_agent.identity.age_to_adult
 	_selected_agent.chemical_profile.set_libido_active(true)
-	EventLog.push("[Debug] %s forzado a adulto" % _selected_agent.identity.creature_name)
+	EventLog.push("[Debug] %s forzado a adulto" % _selected_agent.identity.creature_name, &"debug")
 
 
 func _on_brain_reset_pressed() -> void:
@@ -510,7 +519,7 @@ func _on_brain_reset_pressed() -> void:
 	var fresh := BrainWeights.new()
 	_selected_agent.brain.weights = fresh.weights.duplicate(true)
 	_populate_sliders_from_agent()
-	EventLog.push("[Debug] Cerebro de %s reseteado" % _selected_agent.identity.creature_name)
+	EventLog.push("[Debug] Cerebro de %s reseteado" % _selected_agent.identity.creature_name, &"debug")
 
 func _build_portrait_editor_content() -> VBoxContainer:
 	var vbox := VBoxContainer.new()
@@ -520,11 +529,11 @@ func _build_portrait_editor_content() -> VBoxContainer:
 	_portrait_editor.portrait_changed.connect(_on_portrait_changed)
 	vbox.add_child(_portrait_editor)
 
-	var save_btn := UiStyle.button("💾 Guardar retrato como .tres")
+	var save_btn := UiStyle.button("Guardar retrato (.tres)")
 	save_btn.pressed.connect(_on_save_portrait_pressed)
 	vbox.add_child(save_btn)
 
-	var load_btn := UiStyle.button("📂 Cargar retrato desde .tres")
+	var load_btn := UiStyle.button("Cargar retrato (.tres)")
 	load_btn.pressed.connect(_on_load_portrait_pressed)
 	vbox.add_child(load_btn)
 
@@ -544,9 +553,9 @@ func _on_save_portrait_pressed() -> void:
 			_selected_agent.identity.portrait, path
 		)
 		if err == OK:
-			EventLog.push("Retrato guardado en %s" % path)
+			EventLog.push("Retrato guardado en %s" % path, &"debug")
 		else:
-			EventLog.push("Error al guardar retrato")
+			EventLog.push("Error al guardar retrato", &"debug")
 		dialog.queue_free()
 	)
 	dialog.canceled.connect(func() -> void: dialog.queue_free())
@@ -563,7 +572,7 @@ func _on_load_portrait_pressed() -> void:
 	dialog.file_selected.connect(func(path: String) -> void:
 		var loaded: PortraitData = load(path) as PortraitData
 		if loaded == null:
-			EventLog.push("Error: el archivo no es un PortraitData")
+			EventLog.push("Error: el archivo no es un PortraitData", &"debug")
 			dialog.queue_free()
 			return
 		_selected_agent.identity.portrait = loaded
@@ -572,7 +581,7 @@ func _on_load_portrait_pressed() -> void:
 			_selected_agent.get_node_or_null("AgentPortrait") as AgentPortrait
 		if portrait_component != null:
 			portrait_component.apply(loaded)
-		EventLog.push("Retrato cargado desde %s" % path)
+		EventLog.push("Retrato cargado desde %s" % path, &"debug")
 		dialog.queue_free()
 	)
 	dialog.canceled.connect(func() -> void: dialog.queue_free())
@@ -623,13 +632,16 @@ func _build_relation_debug_row(agent_id: int, entry: Dictionary) -> VBoxContaine
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(name_lbl)
 
-	var reset_btn := UiStyle.icon_button("↺", "Resetear relación", 24)
+	var reset_btn := UiStyle.button("Reset")
+	reset_btn.tooltip_text = "Resetear relación"
+	reset_btn.custom_minimum_size = Vector2(56.0, 24.0)
+	reset_btn.add_theme_font_size_override("font_size", UiStyle.FONT_SMALL)
 	reset_btn.pressed.connect(func() -> void:
 		_selected_agent.memory.social_memory[agent_id]["affinity"]     = 0.0
 		_selected_agent.memory.social_memory[agent_id]["relationship"] = \
 			SocialMemory.Relationship.STRANGER
 		_refresh_relations_debug()
-		EventLog.push("[Debug] Relación con %s reseteada" % entry.get("name", "?"))
+		EventLog.push("[Debug] Relación con %s reseteada" % entry.get("name", "?"), &"debug")
 	)
 	header.add_child(reset_btn)
 	vbox.add_child(header)
@@ -698,7 +710,7 @@ func _build_relation_debug_row(agent_id: int, entry: Dictionary) -> VBoxContaine
 					EventLog.push("[Debug] %s vinculado como pareja de %s" % [
 						entry.get("name", "?"),
 						_selected_agent.identity.creature_name
-					])
+					], &"debug")
 	)
 	rel_row.add_child(rel_option)
 	vbox.add_child(rel_row)

@@ -119,7 +119,7 @@ func _build_header() -> HBoxContainer:
 	var hbox := HBoxContainer.new()
 	hbox.add_theme_constant_override("separation", 6)
 
-	_header_name = UiStyle.title_label("—")
+	_header_name = UiStyle.title_label("-")
 	_header_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_header_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	hbox.add_child(_header_name)
@@ -139,11 +139,11 @@ func _build_identity_section() -> VBoxContainer:
 	vbox.add_theme_constant_override("separation", 3)
 	vbox.add_child(UiStyle.section_label("IDENTIDAD"))
 
-	_species_label = UiStyle.body_label("—", UiStyle.FONT_SMALL, UiStyle.TEXT_MUTED)
+	_species_label = UiStyle.body_label("-", UiStyle.FONT_SMALL, UiStyle.TEXT_MUTED)
 	_species_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	vbox.add_child(_species_label)
 
-	_age_label = UiStyle.body_label("Edad: —")
+	_age_label = UiStyle.body_label("Edad: -")
 	vbox.add_child(_age_label)
 
 	_partner_label = UiStyle.body_label("Pareja: ninguna", UiStyle.FONT_BODY, UiStyle.PARTNER)
@@ -157,7 +157,7 @@ func _build_state_section() -> VBoxContainer:
 	vbox.add_theme_constant_override("separation", 3)
 	vbox.add_child(UiStyle.section_label("ESTADO"))
 
-	_state_label = UiStyle.body_label("—")
+	_state_label = UiStyle.body_label("-")
 	_state_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_state_label)
 
@@ -173,11 +173,11 @@ func _build_needs_section() -> VBoxContainer:
 	vbox.add_theme_constant_override("separation", 7)
 	vbox.add_child(UiStyle.section_label("NECESIDADES"))
 
-	var hunger_row  := _build_bar_row("Hambre",   "🍖")
-	var fatigue_row := _build_bar_row("Cansancio", "⚡")
-	var lonely_row  := _build_bar_row("Soledad",  "👤")
-	var pain_row    := _build_bar_row("Dolor",    "💢")
-	var libido_row  := _build_bar_row("Libido",   "❤")
+	var hunger_row  := _build_bar_row("Hambre")
+	var fatigue_row := _build_bar_row("Cansancio")
+	var lonely_row  := _build_bar_row("Soledad")
+	var pain_row    := _build_bar_row("Dolor")
+	var libido_row  := _build_bar_row("Libido")
 
 	_bar_hunger     = hunger_row[0];  _label_hunger     = hunger_row[1]
 	_bar_fatigue    = fatigue_row[0]; _label_fatigue     = fatigue_row[1]
@@ -198,7 +198,7 @@ func _build_relations_section() -> VBoxContainer:
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 4)
 
-	_relations_toggle = UiStyle.toggle_button("▸ RELACIONES (0)")
+	_relations_toggle = UiStyle.toggle_button("Mostrar relaciones (0)")
 	_relations_toggle.pressed.connect(_on_relations_toggle_pressed)
 	vbox.add_child(_relations_toggle)
 
@@ -221,15 +221,12 @@ func _build_relations_section() -> VBoxContainer:
 
 
 ## Devuelve [ProgressBar, Label_valor, contenedor_raiz]
-func _build_bar_row(label_text: String, icon: String) -> Array:
+func _build_bar_row(label_text: String) -> Array:
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 2)
 
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 4)
-
-	var icon_lbl := UiStyle.title_label(icon, UiStyle.TEXT_PRIMARY, UiStyle.FONT_BODY)
-	top.add_child(icon_lbl)
 
 	var name_lbl := UiStyle.body_label(label_text, UiStyle.FONT_BODY_SMALL, UiStyle.TEXT_MUTED)
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -278,7 +275,7 @@ func _refresh() -> void:
 	_header_name.tooltip_text = id.creature_name
 	_species_label.text = id.species
 	_species_label.tooltip_text = id.species
-	_header_gender.text = "♂" if id.gender == IdentityData.Gender.MALE else "♀"
+	_header_gender.text = "Macho" if id.gender == IdentityData.Gender.MALE else "Hembra"
 	_header_gender.add_theme_color_override("font_color",
 		UiStyle.GENDER_MALE if id.gender == IdentityData.Gender.MALE
 		else UiStyle.GENDER_FEMALE
@@ -295,9 +292,9 @@ func _refresh() -> void:
 	if _selected_agent.romance.is_courting:
 		var partner: BaseAgent = _selected_agent.romance.current_partner
 		if partner != null and is_instance_valid(partner):
-			_courtship_label.text = "💕 Cortejando a %s" % partner.identity.creature_name
+			_courtship_label.text = "Cortejando a %s" % partner.identity.creature_name
 		else:
-			_courtship_label.text = "💕 Buscando pareja..."
+			_courtship_label.text = "Buscando pareja..."
 	else:
 		_courtship_label.text = ""
 
@@ -307,8 +304,8 @@ func _refresh() -> void:
 	_update_bar(_bar_fatigue,    _label_fatigue,    p.fatigue)
 	_update_bar(_bar_libido,     _label_libido,     p.libido)
 
-	_relations_toggle.text = "%s RELACIONES (%d)" % [
-		"▾" if _relations_expanded else "▸",
+	_relations_toggle.text = "%s relaciones (%d)" % [
+		"Ocultar" if _relations_expanded else "Mostrar",
 		_selected_agent.memory.social_memory.size()
 	]
 	if _relations_expanded:
@@ -375,7 +372,7 @@ func _update_relation_row(row: PanelContainer, entry: Dictionary) -> void:
 	var rel_lbl := top.get_child(1) as Label
 	var relationship: SocialMemory.Relationship = entry["relationship"]
 	if rel_lbl != null:
-		rel_lbl.text = RELATIONSHIP_LABELS.get(relationship, "—")
+		rel_lbl.text = RELATIONSHIP_LABELS.get(relationship, "-")
 		rel_lbl.add_theme_color_override("font_color",
 			RELATIONSHIP_COLORS.get(relationship, UiStyle.TEXT_PRIMARY)
 		)
@@ -408,7 +405,7 @@ func _build_relation_row(entry: Dictionary) -> PanelContainer:
 
 	var relationship: SocialMemory.Relationship = entry["relationship"]
 	var rel_lbl := UiStyle.body_label(
-		RELATIONSHIP_LABELS.get(relationship, "—"),
+		RELATIONSHIP_LABELS.get(relationship, "-"),
 		UiStyle.FONT_SMALL,
 		RELATIONSHIP_COLORS.get(relationship, UiStyle.TEXT_PRIMARY)
 	)
@@ -476,7 +473,7 @@ func _update_bar(
 
 func _build_state_text() -> String:
 	if not is_instance_valid(_selected_agent):
-		return "—"
+		return "-"
 	match _selected_agent._state:
 		BaseAgent.AgentState.WANDERING:            return "Vagando"
 		BaseAgent.AgentState.NAVIGATING_TO_OBJECT: return "Desplazándose"
@@ -485,7 +482,7 @@ func _build_state_text() -> String:
 		BaseAgent.AgentState.COURTING_ACTIVE:      return "Cortejando..."
 		BaseAgent.AgentState.MATING:               return "Apareándose"
 		BaseAgent.AgentState.SOCIALIZING:          return "Socializando"
-		_:                                         return "—"
+		_:                                         return "-"
 
 
 # ─── Señales ─────────────────────────────────────────────────────────────────
@@ -520,11 +517,11 @@ func _on_relations_toggle_pressed() -> void:
 
 func _clear_and_hide() -> void:
 	_selected_agent       = null
-	_header_name.text     = "—"
+	_header_name.text     = "-"
 	_header_gender.text   = ""
-	_state_label.text     = "—"
+	_state_label.text     = "-"
 	_courtship_label.text = ""
-	_age_label.text       = "Edad: —"
+	_age_label.text       = "Edad: -"
 	_partner_label.text   = "Pareja: ninguna"
 	_bar_hunger.value      = 0.0
 	_bar_fatigue.value     = 0.0
